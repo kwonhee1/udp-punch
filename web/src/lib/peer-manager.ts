@@ -39,6 +39,12 @@ export interface SessionView {
   maxFileSize?: number | null;
   /** 마지막 파일 보내기 결과 */
   fileNote?: { ok: boolean; text: string };
+  /** 내가 이 상대에게 화면을 공유하는 중 */
+  sharing?: boolean;
+  /** 화면 공유 시작·중지 실패 안내 */
+  screenNote?: string;
+  /** 상대가 공유 중인 화면 */
+  remoteScreen?: MediaStream | null;
 }
 
 export interface ReceivedFile {
@@ -217,6 +223,27 @@ export class PeerManager {
     );
   }
 
+  /** 연결된 상대에게 내 화면을 공유한다. 버튼 클릭 핸들러 안에서 바로 호출해야 한다. */
+  startScreenShare(peerId: string): void {
+    const s = this.sessions.get(peerId);
+    if (!s || s.view.state !== "connected") return;
+    s.conn.startScreenShare().then(
+      () => this.updateIfCurrent(peerId, s, { sharing: true, screenNote: undefined }),
+      (e) => {
+        const text = e instanceof DOMException && e.name === "NotAllowedError" ? "공유가 취소됨" : errorMessage(e);
+        this.log(`[${this.tag(peerId)}] 화면 공유 실패: ${text}`);
+        this.updateIfCurrent(peerId, s, { screenNote: `화면 공유 실패: ${text}` });
+      },
+    );
+  }
+
+  stopScreenShare(peerId: string): void {
+    const s = this.sessions.get(peerId);
+    if (!s) return;
+    s.conn.stopScreenShare();
+    this.updateIfCurrent(peerId, s, { sharing: false });
+  }
+
   isSameNetwork(peer: PeerInfo): boolean {
     return Boolean(this.me.ip && peer.ip && this.me.ip === peer.ip);
   }
@@ -350,9 +377,19 @@ export class PeerManager {
           },
         ];
         break;
+      case "remote-screen":
+        v.remoteScreen = e.stream;
+        break;
+      case "screen-stopped":
+        v.sharing = false;
+        break;
       case "failed":
         this.setFailed(v, e.reason);
         break;
+    }
+    if (v.state === "failed" || v.state === "closed") {
+      v.sharing = false;
+      v.remoteScreen = null;
     }
     this.afterUpdate(s);
   }
@@ -450,7 +487,7 @@ function toSignal(p: unknown): Signal | null {
   const from = str(o.from, 64);
   const to = str(o.to, 64);
   const sid = str(o.sid, 64);
-  const sdp = str(o.sdp, 20000);
+  const sdp = str(o.sdp, 60000);
   if (!from || !to || !sid || !sdp || (o.kind !== "offer" && o.kind !== "answer")) return null;
   return { from, to, sid, sdp, kind: o.kind, local: o.local === true };
 }

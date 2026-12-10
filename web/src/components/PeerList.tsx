@@ -30,6 +30,9 @@ export function PeerList({ manager, snapshot }: { manager: PeerManager; snapshot
               onConnect={() => manager.connect(p.id)}
               onPing={() => manager.ping(p.id)}
               onSendFile={(file) => manager.sendFile(p.id, file)}
+              onToggleShare={() =>
+                snapshot.sessions[p.id]?.sharing ? manager.stopScreenShare(p.id) : manager.startScreenShare(p.id)
+              }
             />
           ))}
         </ul>
@@ -45,9 +48,10 @@ interface PeerItemProps {
   onConnect: () => void;
   onPing: () => void;
   onSendFile: (file: File) => void;
+  onToggleShare: () => void;
 }
 
-function PeerItem({ peer, session, sameNetwork, onConnect, onPing, onSendFile }: PeerItemProps) {
+function PeerItem({ peer, session, sameNetwork, onConnect, onPing, onSendFile, onToggleShare }: PeerItemProps) {
   return (
     <li className="peer">
       <div className="info">
@@ -59,7 +63,13 @@ function PeerItem({ peer, session, sameNetwork, onConnect, onPing, onSendFile }:
         {session && <StatusLine session={session} sameNetwork={sameNetwork} />}
         {session?.state === "connected" && <FileLine session={session} />}
       </div>
-      <PeerButton session={session} onConnect={onConnect} onPing={onPing} onSendFile={onSendFile} />
+      <PeerButton
+        session={session}
+        onConnect={onConnect}
+        onPing={onPing}
+        onSendFile={onSendFile}
+        onToggleShare={onToggleShare}
+      />
     </li>
   );
 }
@@ -85,16 +95,21 @@ function FileLine({ session }: { session: SessionView }) {
     <div className="status muted">
       {max}
       {note && <span className={note.ok ? "ok" : "err"}> · {note.text}</span>}
+      {session.sharing && <span className="ok"> · 내 화면 공유 중</span>}
+      {session.screenNote && <span className="err"> · {session.screenNote}</span>}
     </div>
   );
 }
 
-function PeerButton({ session, onConnect, onPing, onSendFile }: Omit<PeerItemProps, "peer" | "sameNetwork">) {
+function PeerButton({ session, onConnect, onPing, onSendFile, onToggleShare }: Omit<PeerItemProps, "peer" | "sameNetwork">) {
   if (session?.state === "connected") {
     return (
       <div className="actions">
         <button className="ghost" onClick={onPing}>
           핑
+        </button>
+        <button className={session.sharing ? "" : "ghost"} onClick={onToggleShare}>
+          {session.sharing ? "공유 중지" : "화면 공유"}
         </button>
         <label className="button">
           파일 보내기

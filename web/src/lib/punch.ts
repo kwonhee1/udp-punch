@@ -37,6 +37,14 @@ export class PunchConnection implements Connection {
     return this.link.maxFileSize();
   }
 
+  startScreenShare(): Promise<void> {
+    return this.link.startScreenShare();
+  }
+
+  stopScreenShare(): void {
+    this.link.stopScreenShare();
+  }
+
   close(): void {
     this.link.close();
   }

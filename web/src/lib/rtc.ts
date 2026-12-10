@@ -15,7 +15,8 @@ const MAX_MIME_LENGTH = 100;
 type Message =
   | { type: "ping"; t: number }
   | { type: "pong"; t: number }
-  | { type: "file"; name: string; size: number; mime: string };
+  | { type: "file"; name: string; size: number; mime: string }
+  | { type: "screen"; on: boolean };
 
 type FileMeta = Omit<Extract<Message, { type: "file" }>, "type">;
 
@@ -25,12 +26,20 @@ export class RtcLink {
   private readonly opts: ConnectionOptions;
   /** "file" 메시지를 받고 내용(바이너리)을 기다리는 중인 파일 */
   private incoming: FileMeta | null = null;
+  /** 화면 공유용 video 트랜시버. 연결할 때 미리 만들어 두고, 공유할 때 트랙만 끼운다 (재협상 없음) */
+  private videoTx: RTCRtpTransceiver | null = null;
+  /** 상대 화면을 받는 스트림. 상대가 공유를 시작하면 화면에 넘긴다 */
+  private remoteStream: MediaStream | null = null;
+  private localStream: MediaStream | null = null;
 
   constructor(opts: ConnectionOptions) {
     this.opts = opts;
     this.pc = new RTCPeerConnection({ iceServers: opts.iceServers ?? DEFAULT_ICE_SERVERS });
     this.pc.onicecandidate = (e) => {
       if (e.candidate) opts.log(`로컬 후보: ${e.candidate.type} ${e.candidate.address ?? "?"}:${e.candidate.port ?? "?"}`);
+    };
+    this.pc.ontrack = (e) => {
+      if (e.track.kind === "video") this.remoteStream = new MediaStream([e.track]);
     };
     this.pc.oniceconnectionstatechange = () => {
       const s = this.pc.iceConnectionState;
@@ -45,6 +54,7 @@ export class RtcLink {
   /** offer를 만들고 후보 수집이 끝난 SDP(모든 후보 포함)를 돌려준다. */
   async offer(): Promise<string> {
     this.setupChannel(this.pc.createDataChannel("punch"));
+    this.videoTx = this.pc.addTransceiver("video", { direction: "sendrecv" });
     await this.pc.setLocalDescription(await this.pc.createOffer());
     await waitGathering(this.pc);
     return this.pc.localDescription?.sdp ?? "";
@@ -54,6 +64,9 @@ export class RtcLink {
   async answer(offerSdp: string): Promise<string> {
     this.pc.ondatachannel = (e) => this.setupChannel(e.channel);
     await this.pc.setRemoteDescription({ type: "offer", sdp: offerSdp });
+    // offer에서 만들어진 video 트랜시버는 받기 전용이므로, 보내기도 되게 바꾼다 (answer에 반영됨)
+    this.videoTx = this.pc.getTransceivers().find((t) => t.receiver.track.kind === "video") ?? null;
+    if (this.videoTx) this.videoTx.direction = "sendrecv";
     await this.pc.setLocalDescription(await this.pc.createAnswer());
     await waitGathering(this.pc);
     return this.pc.localDescription?.sdp ?? "";
@@ -94,7 +107,49 @@ export class RtcLink {
     this.opts.log(`파일 보냄: ${name} (${formatBytes(data.byteLength)})`);
   }
 
+  /** getDisplayMedia는 사용자 클릭 직후에만 허용되므로, 앞에서 await하지 않는다. */
+  async startScreenShare(): Promise<void> {
+    const tx = this.videoTx;
+    if (this.ch?.readyState !== "open" || !tx) throw new Error("연결되지 않음");
+    if (this.localStream) return;
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    const track = stream.getVideoTracks()[0];
+    if (!track || this.ch?.readyState !== "open") {
+      stream.getTracks().forEach((t) => t.stop());
+      throw new Error("연결이 끊김");
+    }
+    track.contentHint = "detail";
+    await tx.sender.replaceTrack(track);
+    this.localStream = stream;
+    track.onended = () => this.endScreenShare(true); // 브라우저의 "공유 중지"
+    this.send({ type: "screen", on: true });
+    this.opts.log("화면 공유 시작");
+  }
+
+  stopScreenShare(): void {
+    this.endScreenShare(false);
+  }
+
+  private endScreenShare(notifyUi: boolean): void {
+    const stream = this.localStream;
+    if (!stream) return;
+    this.localStream = null;
+    stream.getTracks().forEach((t) => {
+      t.onended = null;
+      t.stop();
+    });
+    void this.videoTx?.sender.replaceTrack(null).catch(() => {});
+    this.send({ type: "screen", on: false });
+    this.opts.log("화면 공유 중지");
+    if (notifyUi) this.opts.onEvent({ type: "screen-stopped" });
+  }
+
   close(): void {
+    this.localStream?.getTracks().forEach((t) => {
+      t.onended = null;
+      t.stop();
+    });
+    this.localStream = null;
     this.pc.close();
   }
 
@@ -155,6 +210,10 @@ export class RtcLink {
         } else {
           this.incoming = meta;
         }
+      } else if (msg.type === "screen") {
+        const stream = msg.on === true ? this.remoteStream : null;
+        log(stream ? "상대 화면 공유 시작" : "상대 화면 공유 끝");
+        onEvent({ type: "remote-screen", stream });
       } else if (msg.type === "ping") {
         log("ping 수신 → pong 전송");
         this.send({ type: "pong", t: msg.t });

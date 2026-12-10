@@ -1,6 +1,7 @@
 import { LogPanel } from "./components/LogPanel";
 import { MeCard } from "./components/MeCard";
 import { PeerList } from "./components/PeerList";
+import { RemoteScreens } from "./components/RemoteScreens";
 import { ReceivedFiles } from "./components/ReceivedFiles";
 import { usePeerManager } from "./hooks/usePeerManager";
 
@@ -13,6 +14,7 @@ export default function App() {
       <h1>UDP 홀 펀칭</h1>
       <MeCard snapshot={snapshot} />
       <PeerList manager={manager} snapshot={snapshot} />
+      <RemoteScreens snapshot={snapshot} />
       <ReceivedFiles files={snapshot.files} />
       <LogPanel logs={snapshot.logs} />
     </main>
