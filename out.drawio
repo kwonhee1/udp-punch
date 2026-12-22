@@ -1,0 +1,529 @@
+<mxfile host="Electron" pages="4">
+  <diagram name="클래스 다이어그램" id="page-class">
+    <mxGraphModel dx="3481" dy="1269" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Message" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;Message&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+type: ping | pong | text | file | video&lt;br&gt;+data: number | string | ArrayBuffer | MediaStream | null&lt;br&gt;+size: number&lt;br&gt;+mime: string | null&lt;br&gt;+chunk: ChunkInfo | null&lt;hr size=&quot;1&quot;&gt;+serialize(): string | ArrayBuffer&lt;br&gt;+static deserialize(data: string | ArrayBuffer): Message" vertex="1">
+          <mxGeometry height="200" width="380" x="520" as="geometry" />
+        </mxCell>
+        <mxCell id="ChunkInfo" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;ChunkInfo&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+id: string&lt;br&gt;+index: number&lt;br&gt;+total: number" vertex="1">
+          <mxGeometry height="100" width="180" x="980" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Connection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;Connection&amp;lt;T&amp;gt;&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;T extends Message&lt;hr size=&quot;1&quot;&gt;+send(message: T): Promise&amp;lt;void&amp;gt;&lt;br&gt;+handle(handler: function): void&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
+          <mxGeometry height="160" width="330" x="545" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="MessageTransfer" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;MessageTransfer&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+MessageTransfer(connection: TcpConnection)&lt;hr size=&quot;1&quot;&gt;+send(message: Message, onProgress: function): Promise&amp;lt;void&amp;gt;&lt;br&gt;+cancel(message: Message): void&lt;br&gt;+handle(handler: function): void" vertex="1">
+          <mxGeometry height="150" width="400" x="40" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="TcpConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;TcpConnection&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="180" x="545" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="UdpConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;UdpConnection&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="180" x="765" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="DataPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;DataPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;-dataChannel: RTCDataChannel&lt;hr size=&quot;1&quot;&gt;+static punch(relay: Relay, isCaller: boolean): Promise&amp;lt;DataPunchConnection&amp;gt;&lt;br&gt;#beforeOffer(): void&lt;br&gt;#afterRemote(): void&lt;br&gt;+send(message: T): Promise&amp;lt;void&amp;gt;&lt;br&gt;+handle(handler: function): void&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
+          <mxGeometry height="240" width="260" x="545" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="VideoPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;VideoPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;-videoTransceiver: RTCRtpTransceiver&lt;hr size=&quot;1&quot;&gt;+static punch(relay: Relay, isCaller: boolean): Promise&amp;lt;VideoPunchConnection&amp;gt;&lt;br&gt;#beforeOffer(): void&lt;br&gt;#afterRemote(): void&lt;br&gt;+send(message: T): Promise&amp;lt;void&amp;gt;&lt;br&gt;+handle(handler: function): void&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
+          <mxGeometry height="240" width="260" x="865" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="UdpPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«abstract»&lt;br&gt;&lt;b&gt;UdpPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;UDP 홀 펀칭을 담당하는 추상 클래스&lt;hr size=&quot;1&quot;&gt;#pc: RTCPeerConnection&lt;br&gt;-timer: Timeout&lt;hr size=&quot;1&quot;&gt;+makeOffer(): Promise&amp;lt;string&amp;gt;&lt;br&gt;+acceptAnswer(answerSdp: string): Promise&amp;lt;void&amp;gt;&lt;br&gt;+makeAnswer(offerSdp: string): Promise&amp;lt;string&amp;gt;&lt;br&gt;#abstract beforeOffer(): void&lt;br&gt;#abstract afterRemote(): void&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
+          <mxGeometry height="250" width="660" x="1050" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="Relay" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;Relay&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+send(message: RelayMessage): void&lt;br&gt;+receive(): Promise&amp;lt;RelayMessage&amp;gt;" vertex="1">
+          <mxGeometry height="100" width="320" x="1800" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="SupabaseRelay" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;SupabaseRelay&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;Supabase 채널로 RelayMessage를 주고받는다&lt;hr size=&quot;1&quot;&gt;+send(message: RelayMessage): void&lt;br&gt;+receive(): Promise&amp;lt;RelayMessage&amp;gt;" vertex="1">
+          <mxGeometry height="130" width="360" x="2300" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="RelayMessage" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RelayMessage&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+from: string&lt;br&gt;+to: string&lt;br&gt;+sid: string&lt;br&gt;+connection: ConnectionType&lt;br&gt;+type: offer | answer&lt;br&gt;+sdp: string" vertex="1">
+          <mxGeometry height="130" width="320" x="1800" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="ConnectionFactory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;ConnectionFactory&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;punch를 하고 알맞은 wrapper를 돌려준다&lt;hr size=&quot;1&quot;&gt;+static creators: { [K in ConnectionType]: (relay: Relay, isCaller: boolean) =&amp;gt; Promise&amp;lt;ConnectionTypes[K]&amp;gt; }" vertex="1">
+          <mxGeometry height="100" width="520" x="700" y="1060" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-2" edge="1" parent="1" source="Message" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="ChunkInfo" value="has">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-3" edge="1" parent="1" source="TcpConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.2727;entryY=1.0;entryDx=0;entryDy=0;" target="Connection" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-4" edge="1" parent="1" source="UdpConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.9394;entryY=1.0;entryDx=0;entryDy=0;" target="Connection" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-5" edge="1" parent="1" source="Connection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" target="Message" value="T">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-6" edge="1" parent="1" source="DataPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.3462;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" target="TcpConnection" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-7" edge="1" parent="1" source="VideoPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.0577;exitY=0.0;exitDx=0;exitDy=0;entryX=0.6389;entryY=1.0;entryDx=0;entryDy=0;" target="UdpConnection" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-8" edge="1" parent="1" source="DataPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.9423;exitY=0.0;exitDx=0;exitDy=0;entryX=0.0303;entryY=1.0;entryDx=0;entryDy=0;" target="UdpPunchConnection" value="extends">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="790" y="715" />
+              <mxPoint x="1070" y="715" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-class-9" edge="1" parent="1" source="VideoPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.9038;exitY=0.0;exitDx=0;exitDy=0;entryX=0.0758;entryY=1.0;entryDx=0;entryDy=0;" target="UdpPunchConnection" value="extends">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-10" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.36;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="Relay" value="SDP 교환">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-11" edge="1" parent="1" source="Relay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" target="RelayMessage" value="주고받음">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-12" edge="1" parent="1" source="SupabaseRelay" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.65;entryDx=0;entryDy=0;" target="Relay" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-13" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.0;exitY=0.12;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" target="Connection" value="일부 구현">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="470" />
+              <mxPoint x="1000" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-class-14" edge="1" parent="1" source="ConnectionFactory" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.1154;exitY=0.0;exitDx=0;exitDy=0;entryX=0.8269;entryY=1.0;entryDx=0;entryDy=0;" target="DataPunchConnection" value="생성">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-15" edge="1" parent="1" source="ConnectionFactory" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5769;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5192;entryY=1.0;entryDx=0;entryDy=0;" target="VideoPunchConnection" value="생성">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-17" edge="1" parent="1" source="MessageTransfer" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="TcpConnection" value="has">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="240" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-class-18" edge="1" parent="1" source="MessageTransfer" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="Message" value="나누고 합침">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="240" y="100" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="SupabaseClient" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;SupabaseClient (라이브러리)&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+channel(name: string, opts): RealtimeChannel&lt;br&gt;+removeAllChannels(): Promise&amp;lt;void[]&amp;gt;" vertex="1">
+          <mxGeometry height="90" width="400" x="2800" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="RealtimeChannel" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RealtimeChannel (라이브러리)&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+topic: string&lt;hr size=&quot;1&quot;&gt;+on(type, filter, callback): RealtimeChannel&lt;br&gt;+subscribe(callback): RealtimeChannel&lt;br&gt;+presenceState(): RealtimePresenceState&lt;br&gt;+track(payload): Promise&amp;lt;Response&amp;gt;&lt;br&gt;+untrack(): Promise&amp;lt;Response&amp;gt;&lt;br&gt;+send(args): Promise&amp;lt;&amp;quot;ok&amp;quot; | &amp;quot;timed out&amp;quot; | &amp;quot;error&amp;quot;&amp;gt;&lt;br&gt;+unsubscribe(): Promise&amp;lt;Response&amp;gt;&lt;hr size=&quot;1&quot;&gt;send의 args (객체 하나)&lt;br&gt;type: &amp;quot;broadcast&amp;quot; | &amp;quot;presence&amp;quot; | &amp;quot;postgres_changes&amp;quot;  (우리는 &amp;quot;broadcast&amp;quot;)&lt;br&gt;event: string  (우리는 &amp;quot;signal&amp;quot;)&lt;br&gt;payload?: any  (우리는 RelayMessage를 담는다)&lt;br&gt;persist?: boolean | { ttl?: number }  (우리는 안 씀)" vertex="1">
+          <mxGeometry height="290" width="440" x="2400" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-sb1" edge="1" parent="1" source="SupabaseRelay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.1818;entryY=0.0;entryDx=0;entryDy=0;" target="RealtimeChannel" value="send / on / track">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-sb2" edge="1" parent="1" source="SupabaseClient" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=1.0;entryY=0.4828;entryDx=0;entryDy=0;" target="RealtimeChannel" value="channel() 생성">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3000" y="900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-class-sb3" edge="1" parent="1" source="SupabaseRelay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="SupabaseClient" value="createClient">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConnectionType" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«type»&lt;br&gt;&lt;b&gt;ConnectionType&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;keyof ConnectionTypes&lt;br&gt;(현재: tcp | udp)" vertex="1">
+          <mxGeometry height="100" width="180" x="1560" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="page-class-ct2" edge="1" parent="1" source="RelayMessage" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.0;exitY=0.6154;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" target="ConnectionType" value="connection">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="code-PeerManager" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;PeerManager&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;-config: PeerManagerConfig&lt;br&gt;-me: PeerInfo&lt;br&gt;-peers: Map&amp;lt;string, PeerInfo&amp;gt;&lt;br&gt;-conns: Map&amp;lt;string, Partial&amp;lt;ConnectionTypes&amp;gt;&amp;gt;&lt;br&gt;-db: SupabaseClient | null&lt;br&gt;-channel: RealtimeChannel | null&lt;hr size=&quot;1&quot;&gt;+start(): void&lt;br&gt;+stop(): void&lt;br&gt;-close(): void&lt;br&gt;+connect(peerId: string): void&lt;br&gt;+ping(peerId: string): void&lt;br&gt;+sendFile(peerId: string, file: File): void&lt;br&gt;+startScreenShare(peerId: string): void&lt;br&gt;+stopScreenShare(peerId: string): void&lt;br&gt;+subscribe(fn: function): function&lt;br&gt;+getSnapshot(): Snapshot&lt;br&gt;+get&amp;lt;K extends ConnectionType&amp;gt;(peerId: string, t: K): ConnectionTypes[K] | undefined&lt;hr size=&quot;1&quot;&gt;-connectTo(peerId: string): Promise&amp;lt;void&amp;gt;&lt;br&gt;-handleSignal(sig: Signal): Promise&amp;lt;void&amp;gt;&lt;br&gt;-track(): void" vertex="1">
+          <mxGeometry height="395" width="320" x="-780" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="code-PeerInfo" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;PeerInfo&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+id: string&lt;br&gt;+name: string&lt;br&gt;+device: string&lt;br&gt;+ip: string | null" vertex="1">
+          <mxGeometry height="100" width="260" x="-780" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="code-e2" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;html=1;strokeColor=#2db38a;fontColor=#2db38a;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.6154;entryY=0.0;entryDx=0;entryDy=0;" target="code-PeerInfo" value="has">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="code-e5" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;html=1;strokeColor=#2db38a;fontColor=#2db38a;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.6835;exitDx=0;exitDy=0;entryX=0.0;entryY=0.4545;entryDx=0;entryDy=0;" target="ConnectionTypes" value="상대별로 보관">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConnectionTypes" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;ConnectionTypes&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+tcp: TcpConnection&lt;br&gt;+udp: UdpConnection&lt;hr size=&quot;1&quot;&gt;새 종류는 여기에 한 줄 추가" vertex="1">
+          <mxGeometry height="110" width="260" x="-380" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="code-e6" edge="1" parent="1" source="ConnectionTypes" style="endArrow=open;endFill=0;html=1;strokeColor=#2db38a;fontColor=#2db38a;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.3636;exitDx=0;exitDy=0;entryX=0.2222;entryY=1.0;entryDx=0;entryDy=0;" target="TcpConnection" value="tcp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="585" y="640" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="code-e7" edge="1" parent="1" source="ConnectionTypes" style="endArrow=open;endFill=0;html=1;strokeColor=#2db38a;fontColor=#2db38a;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.6364;exitDx=0;exitDy=0;entryX=0.1944;entryY=1.0;entryDx=0;entryDy=0;" target="UdpConnection" value="udp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="800" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="연결 맺는 과정" id="page-punch">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-punch-2" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="A의 punch" vertex="1">
+          <mxGeometry height="1340" width="160" x="90" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-3" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="STUN 서버" vertex="1">
+          <mxGeometry height="1340" width="160" x="390" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-4" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="중계 (Supabase)" vertex="1">
+          <mxGeometry height="1340" width="160" x="690" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-5" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="B의 punch" vertex="1">
+          <mxGeometry height="1340" width="160" x="990" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="사용자가 연결하기 클릭" vertex="1">
+          <mxGeometry height="30" width="220" x="60" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-7" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="215" y="136" />
+              <mxPoint x="215" y="160" />
+            </Array>
+            <mxPoint x="170" y="136" as="sourcePoint" />
+            <mxPoint x="170" y="160" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-8" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" value="RTCPeerConnection 만들기" vertex="1">
+          <mxGeometry height="24" width="181" x="222" y="136" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-9" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="215" y="176" />
+              <mxPoint x="215" y="200" />
+            </Array>
+            <mxPoint x="170" y="176" as="sourcePoint" />
+            <mxPoint x="170" y="200" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-10" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;fillColor=#ffffff;strokeColor=none;" value="type에 맞춰 DataChannel 또는 video 트랜시버 준비 (offer 전)" vertex="1">
+          <mxGeometry height="24" width="417" x="222" y="176" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-11" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="215" y="216" />
+              <mxPoint x="215" y="240" />
+            </Array>
+            <mxPoint x="170" y="216" as="sourcePoint" />
+            <mxPoint x="170" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-12" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" value="createOffer" vertex="1">
+          <mxGeometry height="24" width="93" x="222" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-13" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="내 공인 주소는?">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="286" as="sourcePoint" />
+            <mxPoint x="470" y="286" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-14" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="공인 주소 (srflx 후보)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="336" as="sourcePoint" />
+            <mxPoint x="170" y="336" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-15" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="offer">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="386" as="sourcePoint" />
+            <mxPoint x="770" y="386" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-16" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="A의 offer 도착">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="770" y="436" as="sourcePoint" />
+            <mxPoint x="1070" y="436" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-17" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1115" y="476" />
+              <mxPoint x="1115" y="500" />
+            </Array>
+            <mxPoint x="1070" y="476" as="sourcePoint" />
+            <mxPoint x="1070" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-18" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" value="RTCPeerConnection 만들기" vertex="1">
+          <mxGeometry height="24" width="181" x="1122" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-19" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1115" y="516" />
+              <mxPoint x="1115" y="540" />
+            </Array>
+            <mxPoint x="1070" y="516" as="sourcePoint" />
+            <mxPoint x="1070" y="540" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-20" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;fillColor=#ffffff;strokeColor=none;" value="type에 맞춰 준비" vertex="1">
+          <mxGeometry height="24" width="123" x="1122" y="516" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-21" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1115" y="556" />
+              <mxPoint x="1115" y="580" />
+            </Array>
+            <mxPoint x="1070" y="556" as="sourcePoint" />
+            <mxPoint x="1070" y="580" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-22" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" value="A의 offer 등록" vertex="1">
+          <mxGeometry height="24" width="111" x="1122" y="556" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-23" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1115" y="596" />
+              <mxPoint x="1115" y="620" />
+            </Array>
+            <mxPoint x="1070" y="596" as="sourcePoint" />
+            <mxPoint x="1070" y="620" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-24" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" value="createAnswer" vertex="1">
+          <mxGeometry height="24" width="100" x="1122" y="596" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-25" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="내 공인 주소는?">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1070" y="666" as="sourcePoint" />
+            <mxPoint x="470" y="666" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-26" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="공인 주소 (srflx 후보)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="716" as="sourcePoint" />
+            <mxPoint x="1070" y="716" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-27" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="answer">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1070" y="766" as="sourcePoint" />
+            <mxPoint x="770" y="766" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-28" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="B의 answer 도착">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="770" y="816" as="sourcePoint" />
+            <mxPoint x="170" y="816" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-29" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="215" y="836" />
+              <mxPoint x="215" y="860" />
+            </Array>
+            <mxPoint x="170" y="836" as="sourcePoint" />
+            <mxPoint x="170" y="860" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-30" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" value="B의 answer 등록" vertex="1">
+          <mxGeometry height="24" width="118" x="222" y="836" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-31" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="여기서부터 서버를 거치지 않고 직접 주고받음" vertex="1">
+          <mxGeometry height="30" width="1080" x="80" y="886" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-32" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;fillColor=none;strokeColor=#000000;fontColor=#000000;width=280;height=24;" value="par 양쪽이 동시에 홀 펀칭" vertex="1">
+          <mxGeometry height="130" width="1120" x="60" y="930" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-33" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="ICE 확인 패킷 (상대 후보 주소로)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="986" as="sourcePoint" />
+            <mxPoint x="1070" y="986" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-34" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="ICE 확인 패킷 (상대 후보 주소로)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1070" y="1026" as="sourcePoint" />
+            <mxPoint x="170" y="1026" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-35" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;fillColor=none;strokeColor=#000000;fontColor=#000000;width=280;height=24;" value="alt 어느 후보 쌍이 통함" vertex="1">
+          <mxGeometry height="310" width="1120" x="60" y="1060" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-36" edge="1" parent="1" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="DTLS 핸드셰이크 (암호화)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="1116" as="sourcePoint" />
+            <mxPoint x="1070" y="1116" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-37" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" value="DTLS 핸드셰이크 응답">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1070" y="1156" as="sourcePoint" />
+            <mxPoint x="170" y="1156" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-38" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="DataChannel 열림 또는 영상 준비 완료" vertex="1">
+          <mxGeometry height="30" width="1080" x="80" y="1192" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-39" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="양쪽 punch가 연결이 완료된 UdpPunchConnection을 돌려줌" vertex="1">
+          <mxGeometry height="30" width="1080" x="80" y="1232" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-40" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="60" y="1292" as="sourcePoint" />
+            <mxPoint x="1180" y="1292" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-punch-41" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" value="[어느 쌍도 안 통함]" vertex="1">
+          <mxGeometry height="22" width="142" x="66" y="1294" as="geometry" />
+        </mxCell>
+        <mxCell id="page-punch-42" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="시간 초과, punch가 예외로 끝남" vertex="1">
+          <mxGeometry height="30" width="1080" x="80" y="1332" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="중계 서버 접속" id="page-connect">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-connect-2" value="내 앱" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="90" y="20" width="160" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="page-connect-3" value="Supabase Realtime" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="390" y="20" width="160" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="page-connect-4" value="STUN 서버" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="690" y="20" width="160" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="page-connect-5" value="다른 접속자" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="990" y="20" width="160" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="page-connect-6" value="WebSocket 접속 (TCP, wss)" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="110" as="sourcePoint" />
+            <mxPoint x="470" y="110" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-7" value="lobby 채널 구독 (presence key = 내 id)" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="160" as="sourcePoint" />
+            <mxPoint x="470" y="160" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-8" value="SUBSCRIBED" style="endArrow=open;endFill=0;dashed=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="210" as="sourcePoint" />
+            <mxPoint x="170" y="210" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-9" value="track(id, name, device, ip = 아직 null)" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="260" as="sourcePoint" />
+            <mxPoint x="470" y="260" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-10" value="내 공인 주소는? (UDP)" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="330" as="sourcePoint" />
+            <mxPoint x="770" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-11" value="공인 IP (port는 버림)" style="endArrow=open;endFill=0;dashed=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="770" y="380" as="sourcePoint" />
+            <mxPoint x="170" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-12" value="track(id, name, device, ip) 다시 등록" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="430" as="sourcePoint" />
+            <mxPoint x="470" y="430" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-13" value="presence sync (접속 중인 사람 전체 목록)" style="endArrow=open;endFill=0;dashed=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="500" as="sourcePoint" />
+            <mxPoint x="170" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-14" value="presence sync (내가 목록에 추가됨)" style="endArrow=open;endFill=0;dashed=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="550" as="sourcePoint" />
+            <mxPoint x="1070" y="550" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-connect-15" value="목록에서 나를 빼고 peers에 저장" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="49" y="600" width="242" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="중계로 메시지 보내기" id="page-relay">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page-relay-2" value="A의 Relay" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="90" y="20" width="160" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="page-relay-3" value="Supabase Realtime" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="440" y="20" width="160" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="page-relay-4" value="B의 Relay" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="790" y="20" width="160" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="page-relay-5" value="다른 접속자 C" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="20" width="160" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="page-relay-6" value="send(message)를 broadcast로 보냄 (from, to = B, sid, type, sdp)" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="170" y="120" as="sourcePoint" />
+            <mxPoint x="520" y="120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-relay-7" value="로비 전체에 전달" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="520" y="180" as="sourcePoint" />
+            <mxPoint x="870" y="180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-relay-8" value="로비 전체에 전달" style="endArrow=block;endFill=1;html=1;verticalAlign=bottom;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="520" y="230" as="sourcePoint" />
+            <mxPoint x="1220" y="230" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-relay-9" value="형태 검사 후 to가 나인지 확인, 맞으니 처리" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="713" y="290" width="314" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="page-relay-10" value="to가 내가 아니므로 버림" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="340" width="220" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="page-relay-11" value="" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="870" y="390" as="sourcePoint" />
+            <mxPoint x="870" y="414" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="915" y="390" />
+              <mxPoint x="915" y="414" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="page-relay-12" value="receive()가 메시지를 돌려줌" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="922" y="390" width="197" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
