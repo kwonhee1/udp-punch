@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from "react";
 import type { PeerInfo, PeerManager, PeerState, PeerView, Snapshot } from "../lib/peer-manager";
 
 const STATE_TEXT: Record<PeerState, [string, "ok" | "warn" | "err" | "muted"]> = {
@@ -25,6 +26,7 @@ export function PeerList({ manager, snapshot }: { manager: PeerManager; snapshot
               sameNetwork={manager.isSameNetwork(p)}
               onConnect={() => manager.connect(p.id)}
               onPing={() => manager.ping(p.id)}
+              onSendText={(text) => manager.sendText(p.id, text)}
               onSendFile={(file) => manager.sendFile(p.id, file)}
               onToggleShare={() =>
                 snapshot.views[p.id]?.sharing ? manager.stopScreenShare(p.id) : manager.startScreenShare(p.id)
@@ -44,10 +46,11 @@ interface PeerItemProps {
   onConnect: () => void;
   onPing: () => void;
   onSendFile: (file: File) => void;
+  onSendText: (text: string) => Promise<boolean>;
   onToggleShare: () => void;
 }
 
-function PeerItem({ peer, view, sameNetwork, onConnect, onPing, onSendFile, onToggleShare }: PeerItemProps) {
+function PeerItem({ peer, view, sameNetwork, onConnect, onPing, onSendFile, onSendText, onToggleShare }: PeerItemProps) {
   return (
     <li className="peer">
       <div className="info">
@@ -66,7 +69,32 @@ function PeerItem({ peer, view, sameNetwork, onConnect, onPing, onSendFile, onTo
         onSendFile={onSendFile}
         onToggleShare={onToggleShare}
       />
+      {view?.state === "connected" && <TextForm onSend={onSendText} />}
     </li>
+  );
+}
+
+function TextForm({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
+  const [text, setText] = useState<string>("");
+  const [sending, setSending] = useState<boolean>(false);
+
+  const submit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    if (sending || !text.trim()) return;
+    setSending(true);
+    const sent: boolean = await onSend(text);
+    // 보내는 사이에 새로 적은 내용은 지우지 않는다
+    if (sent) setText((current: string): string => (current === text ? "" : current));
+    setSending(false);
+  };
+
+  return (
+    <form className="text-form" onSubmit={(e: FormEvent<HTMLFormElement>): void => void submit(e)}>
+      <textarea rows={2} value={text} placeholder="메시지 입력" aria-label="메시지" onChange={(e): void => setText(e.target.value)} />
+      <button type="submit" disabled={sending || !text.trim()}>
+        보내기
+      </button>
+    </form>
   );
 }
 
@@ -90,7 +118,7 @@ function FileLine({ view }: { view: PeerView }) {
   );
 }
 
-function PeerButton({ view, onConnect, onPing, onSendFile, onToggleShare }: Omit<PeerItemProps, "peer" | "sameNetwork">) {
+function PeerButton({ view, onConnect, onPing, onSendFile, onToggleShare }: Omit<PeerItemProps, "peer" | "sameNetwork" | "onSendText">) {
   if (view?.state === "connected") {
     return (
       <div className="actions">

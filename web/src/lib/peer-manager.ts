@@ -66,6 +66,17 @@ export interface ReceivedFile {
   url: string;
 }
 
+/** 주고받은 텍스트 한 건 */
+export interface ChatMessage {
+  id: string;
+  /** 상대 id */
+  peerId: string;
+  peerName: string;
+  /** 내가 보낸 것이면 true */
+  mine: boolean;
+  text: string;
+}
+
 export interface Snapshot {
   me: PeerInfo;
   lobby: string;
@@ -73,6 +84,7 @@ export interface Snapshot {
   peers: readonly PeerInfo[];
   views: Readonly<Record<string, PeerView>>;
   files: readonly ReceivedFile[];
+  messages: readonly ChatMessage[];
   logs: readonly string[];
 }
 
@@ -98,6 +110,7 @@ export class PeerManager {
   private readonly misses = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
   private files: ReceivedFile[] = [];
+  private messages: ChatMessage[] = [];
   private logs: string[] = [];
   private lobby = "접속 중…";
   private ipProbed = false;
@@ -217,6 +230,7 @@ export class PeerManager {
     this.views.clear();
     for (const f of this.files) URL.revokeObjectURL(f.url);
     this.files = [];
+    this.messages = [];
   }
 
   // ===== 연결 =====
@@ -239,6 +253,23 @@ export class PeerManager {
   ping(peerId: string): void {
     const transfer = this.transfers.get(peerId);
     if (transfer) this.run(() => transfer.send(Message.ping(performance.now())));
+  }
+
+  /** 연결된 상대에게 텍스트를 보낸다. 보냈으면 true */
+  async sendText(peerId: string, text: string): Promise<boolean> {
+    const transfer: MessageTransfer | undefined = this.transfers.get(peerId);
+    if (!transfer || !this.get(peerId, "tcp")?.connection.isArrive()) {
+      this.log(`[${this.tag(peerId)}] 메시지 보내기 실패: 연결되지 않음`);
+      return false;
+    }
+    try {
+      await transfer.send(Message.text(text));
+    } catch (e) {
+      this.log(`[${this.tag(peerId)}] 메시지 보내기 실패: ${errorMessage(e)}`);
+      return false;
+    }
+    this.addMessage(peerId, true, text);
+    return true;
   }
 
   /** 연결된 상대에게 파일 하나를 보낸다. 큰 파일은 조각으로 나누어 보내고, 진행 상황은 fileNote에 남는다. */
@@ -525,7 +556,7 @@ export class PeerManager {
         if (message.data instanceof ArrayBuffer) this.receiveFile(peerId, message, message.data);
         break;
       case "text":
-        if (typeof message.data === "string") this.log(`[${this.tag(peerId)}] 메시지: ${message.data.slice(0, 200)}`);
+        if (typeof message.data === "string") this.addMessage(peerId, false, message.data);
         break;
       case "notice":
         // 상대가 화면 공유를 멈췄다고 tcp로 알려 온 경우
@@ -535,6 +566,12 @@ export class PeerManager {
         }
         break;
     }
+  }
+
+  private addMessage(peerId: string, mine: boolean, text: string): void {
+    const message: ChatMessage = { id: newId(), peerId, peerName: this.tag(peerId), mine, text };
+    this.messages = [...this.messages, message];
+    this.emit();
   }
 
   private receiveFile(peerId: string, message: Message, data: ArrayBuffer): void {
@@ -608,6 +645,7 @@ export class PeerManager {
       peers: [...this.peers.values()],
       views,
       files: this.files,
+      messages: this.messages,
       logs: this.logs,
     };
   }
