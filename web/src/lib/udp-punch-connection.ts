@@ -3,7 +3,7 @@
 import { PunchBase } from "./punch-base";
 
 export class UdpPunchConnection extends PunchBase {
-  constructor() {
-    super(false);
+  constructor(log?: (message: string) => void) {
+    super(false, log);
   }
 }

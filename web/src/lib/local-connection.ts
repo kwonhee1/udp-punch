@@ -3,7 +3,7 @@
 import { PunchBase } from "./punch-base";
 
 export class LocalConnection extends PunchBase {
-  constructor() {
-    super(true);
+  constructor(log?: (message: string) => void) {
+    super(true, log);
   }
 }

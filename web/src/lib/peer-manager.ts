@@ -17,7 +17,7 @@ import { toRelayMessage, type RelayMessage } from "./relay";
 import { SIGNAL_EVENT, SupabaseRelay } from "./supabase-relay";
 
 const LOBBY_TOPIC = "lobby";
-const MAX_LOGS = 500;
+const MAX_LOGS = 1500;
 /** 연결이 살아 있는지 확인하는 간격 */
 const WATCH_INTERVAL_MS = 1000;
 /** 이 횟수만큼 연달아 살아 있지 않으면 연결이 끊긴 것으로 본다 */
@@ -253,6 +253,8 @@ export class PeerManager {
     this.run(async () => {
       try {
         const data = await file.arrayBuffer();
+        this.log(`[${this.tag(peerId)}] 파일 보내기 시작: ${file.name} (${formatBytes(data.byteLength)})`);
+        const startedAt = performance.now();
         let percent = -1;
         await transfer.send(Message.file(data, file.name || "이름 없음", file.type), (sent, total) => {
           const p = total === 0 ? 100 : Math.floor((sent / total) * 100);
@@ -261,6 +263,7 @@ export class PeerManager {
           note(true, `보내는 중: ${file.name} (${p}%)`);
         });
         note(true, `보냄: ${file.name} (${formatBytes(file.size)})`);
+        this.log(`[${this.tag(peerId)}] 파일 보냄: ${file.name} (${formatBytes(file.size)}, ${((performance.now() - startedAt) / 1000).toFixed(1)}초)`);
       } catch (e) {
         this.log(`[${this.tag(peerId)}] 파일 보내기 실패: ${errorMessage(e)}`);
         note(false, `보내기 실패: ${errorMessage(e)}`);
@@ -285,8 +288,12 @@ export class PeerManager {
         stream = await capture;
         const track = stream.getVideoTracks()[0];
         if (!track) throw new Error("영상 트랙이 없음");
+        const size = track.getSettings();
+        this.log(`[${this.tag(peerId)}] 화면 캡처 시작 (${size.width ?? "?"}x${size.height ?? "?"}) → 영상 연결 확인`);
         this.setView(peerId, { screenNote: "영상 연결 중…" });
+        const reused = this.get(peerId, "udp")?.connection.isArrive() === true;
         const video = await this.ensureUdp(peerId);
+        this.log(`[${this.tag(peerId)}] 영상 연결 ${reused ? "재사용" : "준비됨"} → 영상 올리는 중`);
         await video.publish(stream);
         this.shares.set(peerId, stream);
         track.onended = () => this.stopScreenShare(peerId); // 브라우저의 "공유 중지"
@@ -364,7 +371,7 @@ export class PeerManager {
     try {
       switch (type) {
         case "tcp": {
-          const conn = await ConnectionFactory.creators.tcp(relay, isCaller, local);
+          const conn = await ConnectionFactory.creators.tcp(relay, isCaller, local, this.connLog(peerId, type));
           if (superseded()) {
             conn.connection.close();
             return false;
@@ -373,7 +380,7 @@ export class PeerManager {
           return true;
         }
         case "udp": {
-          const conn = await ConnectionFactory.creators.udp(relay, isCaller, local);
+          const conn = await ConnectionFactory.creators.udp(relay, isCaller, local, this.connLog(peerId, type));
           if (superseded()) {
             conn.connection.close();
             return false;
@@ -414,7 +421,10 @@ export class PeerManager {
   private attachUdp(peerId: string, conn: VideoPunchConnection): void {
     this.dropConn(peerId, "udp");
     this.setConn(peerId, "udp", conn);
-    conn.onStream((stream: MediaStream | null) => this.setView(peerId, { remoteScreen: stream }));
+    conn.onStream((stream: MediaStream | null) => {
+      this.log(`[${this.tag(peerId)}] 상대 화면 ${stream ? "수신 시작" : "멈춤"} (영상 연결 알림)`);
+      this.setView(peerId, { remoteScreen: stream });
+    });
     this.log(`[${this.tag(peerId)}] udp(영상) 연결됨`);
   }
 
@@ -481,8 +491,10 @@ export class PeerManager {
           continue;
         }
         this.misses.delete(key);
+        // 닫기 전에 상태를 읽어 둔다 (닫은 뒤에는 모두 closed가 된다)
+        const states = `연결 ${conn.connection.pc.connectionState}, ICE ${conn.connection.pc.iceConnectionState}`;
         this.dropConn(peerId, type);
-        this.log(`[${this.tag(peerId)}] ${type} 연결 끊김`);
+        this.log(`[${this.tag(peerId)}] ${type} 연결 끊김 (${states})`);
         if (type === "tcp") this.setView(peerId, { state: "closed", remoteScreen: null });
         if (type === "udp") {
           this.setView(peerId, { remoteScreen: null });
@@ -517,7 +529,10 @@ export class PeerManager {
         break;
       case "notice":
         // 상대가 화면 공유를 멈췄다고 tcp로 알려 온 경우
-        if (message.data === SCREEN_OFF) this.setView(peerId, { remoteScreen: null });
+        if (message.data === SCREEN_OFF) {
+          this.log(`[${this.tag(peerId)}] 상대 화면 멈춤 (tcp 알림)`);
+          this.setView(peerId, { remoteScreen: null });
+        }
         break;
     }
   }
@@ -556,6 +571,12 @@ export class PeerManager {
     Object.assign(view, patch);
     this.views.set(peerId, view);
     this.emit();
+  }
+
+  /** 연결 한 건이 진행되는 과정을 로그에 남기는 함수. 어느 상대의 어느 종류인지 앞에 붙인다. */
+  private connLog(peerId: string, type: ConnectionType): (message: string) => void {
+    const tag = this.tag(peerId);
+    return (message) => this.log(`[${tag}] ${type}: ${message}`);
   }
 
   private tag(peerId: string): string {
