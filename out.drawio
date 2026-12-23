@@ -1,225 +1,161 @@
 <mxfile host="Electron" pages="4">
   <diagram name="클래스 다이어그램" id="page-class">
-    <mxGraphModel dx="3820" dy="1498" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+    <mxGraphModel dx="3342" dy="1498" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="Message" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;Message&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+type: ping | pong | text | file | notice&lt;br&gt;+data: number | string | ArrayBuffer&lt;br&gt;+size: number&lt;br&gt;+name: string | null&lt;br&gt;+mime: string | null&lt;br&gt;+chunk: ChunkInfo | null&lt;hr size=&quot;1&quot;&gt;+serialize(): string | ArrayBuffer&lt;br&gt;+static deserialize(data: string | ArrayBuffer): Message" vertex="1">
-          <mxGeometry height="215" width="380" x="520" as="geometry" />
+        <mxCell id="Message" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;Message&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+type: ping | pong | text | file | notice&lt;br&gt;+data: number | string | ArrayBuffer&lt;br&gt;+size: number&lt;br&gt;+name: string | null&lt;br&gt;+mime: string | null&lt;br&gt;+chunk: ChunkInfo | null&lt;hr size=&quot;1&quot;&gt;+serialize(): string | ArrayBuffer&lt;br&gt;+static deserialize(data: string | ArrayBuffer): Message" vertex="1">
+          <mxGeometry height="215" width="380" x="520" y="0" as="geometry" />
         </mxCell>
         <mxCell id="ChunkInfo" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;ChunkInfo&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+id: string&lt;br&gt;+index: number&lt;br&gt;+total: number" vertex="1">
           <mxGeometry height="100" width="180" x="980" y="50" as="geometry" />
         </mxCell>
         <mxCell id="Connection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;Connection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
-          <mxGeometry height="100" width="330" x="700" y="300" as="geometry" />
+          <mxGeometry height="100" width="330" x="1400" y="300" as="geometry" />
         </mxCell>
-        <mxCell id="MessageTransfer" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;MessageTransfer&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+MessageTransfer(connection: TcpConnection)&lt;hr size=&quot;1&quot;&gt;+send(message: Message, onProgress: function): Promise&amp;lt;void&amp;gt;&lt;br&gt;+cancel(message: Message): void&lt;br&gt;+handle(handler: function): void" vertex="1">
-          <mxGeometry height="150" width="400" x="40" y="250" as="geometry" />
+        <mxCell id="MessageTransfer" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;MessageTransfer&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+MessageTransfer(connection: DataPunchConnection)&lt;hr size=&quot;1&quot;&gt;+send(message: Message, onProgress: function): Promise&amp;lt;void&amp;gt;&lt;br&gt;+cancel(message: Message): void&lt;br&gt;+handle(handler: function): void" vertex="1">
+          <mxGeometry height="150" width="400" x="200" y="250" as="geometry" />
         </mxCell>
-        <mxCell id="TcpConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;TcpConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+send(message: Message): Promise&amp;lt;void&amp;gt;&lt;br&gt;+handle(handler: (message: Message) =&amp;gt; void): void" vertex="1">
-          <mxGeometry height="130" width="360" x="500" y="520" as="geometry" />
+        <mxCell id="DataPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;DataPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+connection: WebRtcConnection&lt;br&gt;-dataChannel: RTCDataChannel&lt;hr size=&quot;1&quot;&gt;+static punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection): Promise&amp;lt;DataPunchConnection&amp;gt;&lt;br&gt;+send(message: Message): Promise&amp;lt;void&amp;gt;&lt;br&gt;+handle(handler: (message: Message) =&amp;gt; void): void" vertex="1">
+          <mxGeometry height="200" width="340" x="500" y="520" as="geometry" />
         </mxCell>
-        <mxCell id="UdpConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;UdpConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+publish(stream: MediaStream): Promise&amp;lt;void&amp;gt;&lt;br&gt;+unpublish(): Promise&amp;lt;void&amp;gt;&lt;br&gt;+onStream(handler: (stream: MediaStream | null) =&amp;gt; void): void" vertex="1">
-          <mxGeometry height="130" width="360" x="900" y="520" as="geometry" />
+        <mxCell id="VideoPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;VideoPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+connection: WebRtcConnection&lt;br&gt;-videoTransceiver: RTCRtpTransceiver&lt;hr size=&quot;1&quot;&gt;+static punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection): Promise&amp;lt;VideoPunchConnection&amp;gt;&lt;br&gt;+publish(stream: MediaStream): Promise&amp;lt;void&amp;gt;&lt;br&gt;+unpublish(): Promise&amp;lt;void&amp;gt;&lt;br&gt;+onStream(handler: (stream: MediaStream | null) =&amp;gt; void): void" vertex="1">
+          <mxGeometry height="200" width="340" x="940" y="520" as="geometry" />
         </mxCell>
-        <mxCell id="DataPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;DataPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;-dataChannel: RTCDataChannel&lt;hr size=&quot;1&quot;&gt;+static punch(relay: Relay, isCaller: boolean): Promise&amp;lt;DataPunchConnection&amp;gt;&lt;br&gt;#beforeOffer(): void&lt;br&gt;#afterRemote(): void&lt;br&gt;+send(message: Message): Promise&amp;lt;void&amp;gt;&lt;br&gt;+handle(handler: (message: Message) =&amp;gt; void): void&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
-          <mxGeometry height="240" width="260" x="500" y="780" as="geometry" />
-        </mxCell>
-        <mxCell id="VideoPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#c8f7e0;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;VideoPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;-videoTransceiver: RTCRtpTransceiver&lt;hr size=&quot;1&quot;&gt;+static punch(relay: Relay, isCaller: boolean): Promise&amp;lt;VideoPunchConnection&amp;gt;&lt;br&gt;#beforeOffer(): void&lt;br&gt;#afterRemote(): void&lt;br&gt;+publish(stream: MediaStream): Promise&amp;lt;void&amp;gt;&lt;br&gt;+unpublish(): Promise&amp;lt;void&amp;gt;&lt;br&gt;+onStream(handler: (stream: MediaStream | null) =&amp;gt; void): void&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
-          <mxGeometry height="240" width="260" x="940" y="780" as="geometry" />
-        </mxCell>
-        <mxCell id="UdpPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«abstract»&lt;br&gt;&lt;b&gt;UdpPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;UDP 홀 펀칭을 담당하는 추상 클래스&lt;hr size=&quot;1&quot;&gt;#pc: RTCPeerConnection&lt;br&gt;-timer: Timeout&lt;hr size=&quot;1&quot;&gt;+makeOffer(): Promise&amp;lt;string&amp;gt;&lt;br&gt;+acceptAnswer(answerSdp: string): Promise&amp;lt;void&amp;gt;&lt;br&gt;+makeAnswer(offerSdp: string): Promise&amp;lt;string&amp;gt;&lt;br&gt;#abstract beforeOffer(): void&lt;br&gt;#abstract afterRemote(): void&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
-          <mxGeometry height="250" width="340" x="1330" y="440" as="geometry" />
+        <mxCell id="UdpPunchConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«implements WebRtcConnection»&lt;br&gt;&lt;b&gt;UdpPunchConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;공인 주소 방식: host 후보를 빼고 공인 주소로 펀칭 (LocalConnection의 형제)&lt;hr size=&quot;1&quot;&gt;+pc: RTCPeerConnection&lt;br&gt;-timer: Timeout&lt;hr size=&quot;1&quot;&gt;+run(relay: Relay, isCaller: boolean, afterRemote: function): Promise&amp;lt;void&amp;gt;&lt;br&gt;-makeOffer(): Promise&amp;lt;string&amp;gt;&lt;br&gt;-acceptAnswer(answerSdp: string): Promise&amp;lt;void&amp;gt;&lt;br&gt;-makeAnswer(offerSdp: string): Promise&amp;lt;string&amp;gt;&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
+          <mxGeometry height="230" width="340" x="1330" y="860" as="geometry" />
         </mxCell>
         <mxCell id="Relay" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;Relay&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+send(message: RelayMessage): void&lt;br&gt;+receive(): Promise&amp;lt;RelayMessage&amp;gt;" vertex="1">
-          <mxGeometry height="100" width="320" x="1800" y="490" as="geometry" />
+          <mxGeometry height="100" width="320" x="1580" y="1150" as="geometry" />
         </mxCell>
         <mxCell id="SupabaseRelay" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;SupabaseRelay&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;Supabase 채널로 RelayMessage를 주고받는다&lt;hr size=&quot;1&quot;&gt;+send(message: RelayMessage): void&lt;br&gt;+receive(): Promise&amp;lt;RelayMessage&amp;gt;" vertex="1">
-          <mxGeometry height="130" width="360" x="2300" y="490" as="geometry" />
+          <mxGeometry height="130" width="360" x="2000" y="1150" as="geometry" />
         </mxCell>
-        <mxCell id="RelayMessage" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RelayMessage&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+from: string&lt;br&gt;+to: string&lt;br&gt;+sid: string&lt;br&gt;+connection: keyof ConnectionTypes&lt;br&gt;+type: offer | answer&lt;br&gt;+sdp: string" vertex="1">
-          <mxGeometry height="130" width="320" x="1800" y="710" as="geometry" />
+        <mxCell id="RelayMessage" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RelayMessage&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+from: string&lt;br&gt;+to: string&lt;br&gt;+sid: string&lt;br&gt;+connection: keyof ConnectionTypes&lt;br&gt;+type: offer | answer&lt;br&gt;+sdp: string&lt;br&gt;+local?: boolean" vertex="1">
+          <mxGeometry height="140" width="320" x="1580" y="1350" as="geometry" />
         </mxCell>
-        <mxCell id="ConnectionFactory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;ConnectionFactory&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;punch를 하고 알맞은 wrapper를 돌려준다&lt;hr size=&quot;1&quot;&gt;+static creators: { [K in ConnectionType]: (relay: Relay, isCaller: boolean) =&amp;gt; Promise&amp;lt;ConnectionTypes[K]&amp;gt; }" vertex="1">
-          <mxGeometry height="100" width="520" x="700" y="1060" as="geometry" />
+        <mxCell id="ConnectionFactory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;ConnectionFactory&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;local=false면 UdpPunchConnection, true면 LocalConnection을 골라 Data/Video에 넣고 punch한다&lt;hr size=&quot;1&quot;&gt;+static creators: { [K in ConnectionType]: (relay: Relay, isCaller: boolean, local: boolean) =&amp;gt; Promise&amp;lt;ConnectionTypes[K]&amp;gt; }" vertex="1">
+          <mxGeometry height="120" width="420" x="640" y="300" as="geometry" />
         </mxCell>
-        <mxCell id="page-class-2" edge="1" parent="1" source="Message" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.4651;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="ChunkInfo" value="has">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="page-class-2" edge="1" parent="1" source="Message" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=1.0;exitY=0.4651;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="ChunkInfo" value="has">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-3" edge="1" parent="1" source="TcpConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.3889;exitY=0.0;exitDx=0;exitDy=0;entryX=0.2424;entryY=1.0;entryDx=0;entryDy=0;" target="Connection" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="640" y="460" />
-              <mxPoint x="780" y="460" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="page-class-10" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.2188;entryY=0.0;entryDx=0;entryDy=0;" target="Relay" value="SDP 교환">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1500" y="1120"/><mxPoint x="1650" y="1120"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-4" edge="1" parent="1" source="UdpConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5556;exitY=0.0;exitDx=0;exitDy=0;entryX=0.7879;entryY=1.0;entryDx=0;entryDy=0;" target="Connection" value="">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1100" y="460" />
-              <mxPoint x="960" y="460" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="page-class-11" edge="1" parent="1" source="Relay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" target="RelayMessage" value="주고받음">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-6" edge="1" parent="1" source="DataPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.3846;exitY=0.0;exitDx=0;exitDy=0;entryX=0.2778;entryY=1.0;entryDx=0;entryDy=0;" target="TcpConnection" value="implements">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="page-class-12" edge="1" parent="1" source="SupabaseRelay" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.0;exitY=0.3846;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" target="Relay" value="implements">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-7" edge="1" parent="1" source="VideoPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.3846;exitY=0.0;exitDx=0;exitDy=0;entryX=0.3889;entryY=1.0;entryDx=0;entryDy=0;" target="UdpConnection" value="implements">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="page-class-13" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.3529;exitY=0.0;exitDx=0;exitDy=0;entryX=0.1515;entryY=1.0;entryDx=0;entryDy=0;" target="WebRtcConnection" value="implements">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-8" edge="1" parent="1" source="DataPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.7692;exitY=0.0;exitDx=0;exitDy=0;entryX=0.2059;entryY=1.0;entryDx=0;entryDy=0;" target="UdpPunchConnection" value="extends">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="700" y="745" />
-              <mxPoint x="1400" y="745" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="page-class-14" edge="1" parent="1" source="ConnectionFactory" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.2857;exitY=1.0;exitDx=0;exitDy=0;entryX=0.7647;entryY=0.0;entryDx=0;entryDy=0;" target="DataPunchConnection" value="생성">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-9" edge="1" parent="1" source="VideoPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;entryPerimeter=0;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.8077;exitY=0.0;exitDx=0;exitDy=0;entryX=0.3529;entryY=1.0;entryDx=0;entryDy=0;" target="UdpPunchConnection" value="extends">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1150" y="760" />
-              <mxPoint x="1450" y="760" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="page-class-15" edge="1" parent="1" source="ConnectionFactory" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.8571;exitY=1.0;exitDx=0;exitDy=0;entryX=0.1765;entryY=0.0;entryDx=0;entryDy=0;" target="VideoPunchConnection" value="생성">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-10" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.36;exitDx=0;exitDy=0;entryX=0.0;entryY=0.4;entryDx=0;entryDy=0;" target="Relay" value="SDP 교환">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="page-class-17" edge="1" parent="1" source="MessageTransfer" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;exitPerimeter=0;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.4;entryDx=0;entryDy=0;" target="DataPunchConnection" value="has">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="400" y="600"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-11" edge="1" parent="1" source="Relay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" target="RelayMessage" value="주고받음">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="page-class-12" edge="1" parent="1" source="SupabaseRelay" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.0;exitY=0.4231;exitDx=0;exitDy=0;entryX=1.0;entryY=0.55;entryDx=0;entryDy=0;" target="Relay" value="implements">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="page-class-13" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.2059;exitY=0.0;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" target="Connection" value="implements">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1400" y="350" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="page-class-14" edge="1" parent="1" source="ConnectionFactory" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.0385;exitY=0.0;exitDx=0;exitDy=0;entryX=0.8462;entryY=1.0;entryDx=0;entryDy=0;" target="DataPunchConnection" value="생성">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="page-class-15" edge="1" parent="1" source="ConnectionFactory" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.7308;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5385;entryY=1.0;entryDx=0;entryDy=0;" target="VideoPunchConnection" value="생성">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="page-class-17" edge="1" parent="1" source="MessageTransfer" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5385;entryDx=0;entryDy=0;" target="TcpConnection" value="has">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="240" y="590" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="page-class-18" edge="1" parent="1" source="MessageTransfer" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.4651;entryDx=0;entryDy=0;" target="Message" value="나누고 합침">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="240" y="100" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="page-class-18" edge="1" parent="1" source="MessageTransfer" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.4651;entryDx=0;entryDy=0;" target="Message" value="나누고 합침">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="400" y="100"/></Array></mxGeometry>
         </mxCell>
         <mxCell id="SupabaseClient" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;SupabaseClient (라이브러리)&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+channel(name: string, opts): RealtimeChannel&lt;br&gt;+removeAllChannels(): Promise&amp;lt;void[]&amp;gt;" vertex="1">
-          <mxGeometry height="90" width="400" x="2800" y="510" as="geometry" />
+          <mxGeometry height="90" width="400" x="2450" y="1170" as="geometry" />
         </mxCell>
         <mxCell id="RealtimeChannel" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RealtimeChannel (라이브러리)&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+topic: string&lt;hr size=&quot;1&quot;&gt;+on(type, filter, callback): RealtimeChannel&lt;br&gt;+subscribe(callback): RealtimeChannel&lt;br&gt;+presenceState(): RealtimePresenceState&lt;br&gt;+track(payload): Promise&amp;lt;Response&amp;gt;&lt;br&gt;+untrack(): Promise&amp;lt;Response&amp;gt;&lt;br&gt;+send(args): Promise&amp;lt;&amp;quot;ok&amp;quot; | &amp;quot;timed out&amp;quot; | &amp;quot;error&amp;quot;&amp;gt;&lt;br&gt;+unsubscribe(): Promise&amp;lt;Response&amp;gt;&lt;hr size=&quot;1&quot;&gt;send의 args (객체 하나)&lt;br&gt;type: &amp;quot;broadcast&amp;quot; | &amp;quot;presence&amp;quot; | &amp;quot;postgres_changes&amp;quot;  (우리는 &amp;quot;broadcast&amp;quot;)&lt;br&gt;event: string  (우리는 &amp;quot;signal&amp;quot;)&lt;br&gt;payload?: any  (우리는 RelayMessage를 담는다)&lt;br&gt;persist?: boolean | { ttl?: number }  (우리는 안 씀)" vertex="1">
-          <mxGeometry height="290" width="440" x="2400" y="770" as="geometry" />
+          <mxGeometry height="290" width="440" x="2150" y="1400" as="geometry" />
         </mxCell>
-        <mxCell id="page-class-sb1" edge="1" parent="1" source="SupabaseRelay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.1818;entryY=0.0;entryDx=0;entryDy=0;" target="RealtimeChannel" value="send / on / track">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="page-class-sb1" edge="1" parent="1" source="SupabaseRelay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.5556;exitY=1.0;exitDx=0;exitDy=0;entryX=0.1136;entryY=0.0;entryDx=0;entryDy=0;" target="RealtimeChannel" value="send / on / track">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-sb2" edge="1" parent="1" source="SupabaseClient" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=1.0;entryY=0.4483;entryDx=0;entryDy=0;" target="RealtimeChannel" value="channel() 생성">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="3000" y="900" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="page-class-sb2" edge="1" parent="1" source="SupabaseClient" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5172;entryDx=0;entryDy=0;" target="RealtimeChannel" value="channel() 생성">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2650" y="1550"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="page-class-sb3" edge="1" parent="1" source="SupabaseRelay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.4231;exitDx=0;exitDy=0;entryX=0.0;entryY=0.3889;entryDx=0;entryDy=0;" target="SupabaseClient" value="createClient">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="page-class-sb3" edge="1" parent="1" source="SupabaseRelay" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;dashed=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="SupabaseClient" value="createClient">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="code-PeerManager" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;PeerManager&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;-config: PeerManagerConfig&lt;br&gt;-me: PeerInfo&lt;br&gt;-peers: Map&amp;lt;string, PeerInfo&amp;gt;&lt;br&gt;-conns: Map&amp;lt;string, Partial&amp;lt;ConnectionTypes&amp;gt;&amp;gt;&lt;br&gt;-db: SupabaseClient | null&lt;br&gt;-channel: RealtimeChannel | null&lt;hr size=&quot;1&quot;&gt;+start(): void&lt;br&gt;+stop(): void&lt;br&gt;-close(): void&lt;br&gt;+connect(peerId: string): void&lt;br&gt;+ping(peerId: string): void&lt;br&gt;+sendFile(peerId: string, file: File): void&lt;br&gt;+startScreenShare(peerId: string): void&lt;br&gt;+stopScreenShare(peerId: string): void&lt;br&gt;+subscribe(fn: function): function&lt;br&gt;+getSnapshot(): Snapshot&lt;br&gt;+get&amp;lt;K extends ConnectionType&amp;gt;(peerId: string, t: K): ConnectionTypes[K] | undefined&lt;hr size=&quot;1&quot;&gt;-connectTo(peerId: string): Promise&amp;lt;void&amp;gt;&lt;br&gt;-handleSignal(sig: Signal): Promise&amp;lt;void&amp;gt;&lt;br&gt;-track(): void" vertex="1">
-          <mxGeometry height="395" width="320" x="-440" y="380" as="geometry" />
+        <mxCell id="code-PeerManager" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;PeerManager&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;-config: PeerManagerConfig&lt;br&gt;-me: PeerInfo&lt;br&gt;-peers: Map&amp;lt;string, PeerInfo&amp;gt;&lt;br&gt;-conns: Map&amp;lt;string, Partial&amp;lt;ConnectionTypes&amp;gt;&amp;gt;&lt;br&gt;-db: SupabaseClient | null&lt;br&gt;-channel: RealtimeChannel | null&lt;hr size=&quot;1&quot;&gt;+start(): void&lt;br&gt;+stop(): void&lt;br&gt;-close(): void&lt;br&gt;+connect(peerId: string): void&lt;br&gt;+ping(peerId: string): void&lt;br&gt;+sendFile(peerId: string, file: File): void&lt;br&gt;+startScreenShare(peerId: string): void&lt;br&gt;+stopScreenShare(peerId: string): void&lt;br&gt;+subscribe(fn: function): function&lt;br&gt;+getSnapshot(): Snapshot&lt;br&gt;+isSameNetwork(peer: PeerInfo): boolean&lt;br&gt;+get&amp;lt;K extends ConnectionType&amp;gt;(peerId: string, t: K): ConnectionTypes[K] | undefined&lt;hr size=&quot;1&quot;&gt;-connectTo(peerId: string): Promise&amp;lt;void&amp;gt;&lt;br&gt;-handleSignal(sig: Signal): Promise&amp;lt;void&amp;gt;&lt;br&gt;-track(): void" vertex="1">
+          <mxGeometry height="415" width="320" x="-440" y="380" as="geometry" />
         </mxCell>
         <mxCell id="code-PeerInfo" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;PeerInfo&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+id: string&lt;br&gt;+name: string&lt;br&gt;+device: string&lt;br&gt;+ip: string | null" vertex="1">
-          <mxGeometry height="100" width="260" x="-440" y="820" as="geometry" />
+          <mxGeometry height="100" width="260" x="-440" y="840" as="geometry" />
         </mxCell>
-        <mxCell id="code-e2" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.6154;entryY=0.0;entryDx=0;entryDy=0;" target="code-PeerInfo" value="has">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="code-e2" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.4375;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5385;entryY=0.0;entryDx=0;entryDy=0;" target="code-PeerInfo" value="has">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="code-e5" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.6835;exitDx=0;exitDy=0;entryX=0.0;entryY=0.3571;entryDx=0;entryDy=0;" target="ConnectionTypes" value="상대별로 보관">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="code-e5" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=1.0;exitY=0.6506;exitDx=0;exitDy=0;entryX=0.0;entryY=0.2941;entryDx=0;entryDy=0;" target="ConnectionTypes" value="상대별로 보관">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="ConnectionTypes" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;ConnectionTypes&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+tcp: TcpConnection&lt;br&gt;+udp: UdpConnection&lt;hr size=&quot;1&quot;&gt;새 종류는 여기에 한 줄 추가&lt;hr size=&quot;1&quot;&gt;ConnectionType = keyof ConnectionTypes&lt;br&gt;(현재: &amp;quot;tcp&amp;quot; | &amp;quot;udp&amp;quot;)" vertex="1">
+        <mxCell id="ConnectionTypes" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;ConnectionTypes&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+tcp: DataPunchConnection&lt;br&gt;+udp: VideoPunchConnection&lt;hr size=&quot;1&quot;&gt;새 종류는 여기에 한 줄 추가&lt;hr size=&quot;1&quot;&gt;ConnectionType = keyof ConnectionTypes&lt;br&gt;(현재: &amp;quot;tcp&amp;quot; | &amp;quot;udp&amp;quot;)" vertex="1">
           <mxGeometry height="170" width="270" x="-40" y="600" as="geometry" />
         </mxCell>
-        <mxCell id="code-e6" edge="1" parent="1" source="ConnectionTypes" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.6429;exitDx=0;exitDy=0;entryX=0.1111;entryY=1.0;entryDx=0;entryDy=0;" target="TcpConnection" value="tcp">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="540" y="690" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="code-e6" edge="1" parent="1" source="ConnectionTypes" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=1.0;exitY=0.5882;exitDx=0;exitDy=0;entryX=0.0;entryY=0.7;entryDx=0;entryDy=0;" target="DataPunchConnection" value="tcp">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="450" y="700"/><mxPoint x="450" y="660"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="code-e7" edge="1" parent="1" source="ConnectionTypes" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.75;exitDx=0;exitDy=0;entryX=0.7778;entryY=1.0;entryDx=0;entryDy=0;" target="UdpConnection" value="udp">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1180" y="705" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="code-e7" edge="1" parent="1" source="ConnectionTypes" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=1.0;exitY=0.9412;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="VideoPunchConnection" value="udp">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="890" y="760"/><mxPoint x="890" y="620"/></Array></mxGeometry>
         </mxCell>
         <mxCell id="RTCDataChannel" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RTCDataChannel (라이브러리)&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+readyState: RTCDataChannelState&lt;br&gt;+bufferedAmount: number&lt;br&gt;+bufferedAmountLowThreshold: number&lt;br&gt;+binaryType: string&lt;hr size=&quot;1&quot;&gt;+send(data: string | ArrayBuffer): void&lt;br&gt;+close(): void&lt;br&gt;+onopen: function&lt;br&gt;+onmessage: function&lt;br&gt;+onbufferedamountlow: function" vertex="1">
-          <mxGeometry height="200" width="300" x="380" y="1260" as="geometry" />
+          <mxGeometry height="200" width="300" x="440" y="820" as="geometry" />
         </mxCell>
         <mxCell id="RTCRtpTransceiver" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RTCRtpTransceiver (라이브러리)&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+direction: RTCRtpTransceiverDirection&lt;br&gt;+sender: RTCRtpSender&lt;br&gt;+receiver: RTCRtpReceiver&lt;hr size=&quot;1&quot;&gt;sender.replaceTrack(track: MediaStreamTrack | null): Promise&amp;lt;void&amp;gt;&lt;br&gt;receiver.track: MediaStreamTrack" vertex="1">
-          <mxGeometry height="200" width="380" x="740" y="1260" as="geometry" />
+          <mxGeometry height="200" width="380" x="900" y="820" as="geometry" />
         </mxCell>
-        <mxCell id="rtc-e1" edge="1" parent="1" source="DataPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.2308;exitY=1.0;exitDx=0;exitDy=0;entryX=0.6;entryY=0.0;entryDx=0;entryDy=0;" target="RTCDataChannel" value="has">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="rtc-e1" edge="1" parent="1" source="DataPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.2941;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5333;entryY=0.0;entryDx=0;entryDy=0;" target="RTCDataChannel" value="has">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="rtc-e2" edge="1" parent="1" source="VideoPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.6842;entryY=0.0;entryDx=0;entryDy=0;" target="RTCRtpTransceiver" value="has">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1250" y="900" />
-              <mxPoint x="1250" y="1220" />
-              <mxPoint x="1000" y="1220" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="rtc-e2" edge="1" parent="1" source="VideoPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.4706;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5263;entryY=0.0;entryDx=0;entryDy=0;" target="RTCRtpTransceiver" value="has">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="rtc-e3" edge="1" parent="1" source="RTCPeerConnection" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.0952;exitY=0.0;exitDx=0;exitDy=0;entryX=0.7333;entryY=1.0;entryDx=0;entryDy=0;" target="RTCDataChannel" value="creates">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="rtc-e3" edge="1" parent="1" source="RTCPeerConnection" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.1429;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5333;entryY=1.0;entryDx=0;entryDy=0;" target="RTCDataChannel" value="creates">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="800" y="1070"/><mxPoint x="600" y="1070"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="rtc-e4" edge="1" parent="1" source="RTCPeerConnection" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.8095;exitY=0.0;exitDx=0;exitDy=0;entryX=0.4211;entryY=1.0;entryDx=0;entryDy=0;" target="RTCRtpTransceiver" value="creates">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="rtc-e4" edge="1" parent="1" source="RTCPeerConnection" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.8571;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5263;entryY=1.0;entryDx=0;entryDy=0;" target="RTCRtpTransceiver" value="creates">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
         <mxCell id="RTCPeerConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;&lt;b&gt;RTCPeerConnection (라이브러리)&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+connectionState: RTCPeerConnectionState&lt;br&gt;+iceGatheringState: RTCIceGatheringState&lt;br&gt;+localDescription: RTCSessionDescription | null&lt;hr size=&quot;1&quot;&gt;+createOffer(): Promise&amp;lt;RTCSessionDescriptionInit&amp;gt;&lt;br&gt;+createAnswer(): Promise&amp;lt;RTCSessionDescriptionInit&amp;gt;&lt;br&gt;+setLocalDescription(desc): Promise&amp;lt;void&amp;gt;&lt;br&gt;+setRemoteDescription(desc): Promise&amp;lt;void&amp;gt;&lt;br&gt;+createDataChannel(label: string): RTCDataChannel&lt;br&gt;+addTransceiver(kind: string, init): RTCRtpTransceiver&lt;br&gt;+getTransceivers(): RTCRtpTransceiver[]&lt;br&gt;+close(): void&lt;hr size=&quot;1&quot;&gt;+ondatachannel: function&lt;br&gt;+ontrack: function&lt;br&gt;+onconnectionstatechange: function" vertex="1">
-          <mxGeometry height="290" width="420" x="560" y="1560" as="geometry" />
+          <mxGeometry height="290" width="420" x="740" y="1120" as="geometry" />
         </mxCell>
-        <mxCell id="lib-e27" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;exitX=0.8571;exitY=0.0;exitDx=0;exitDy=0;entryX=0.8333;entryY=0.0;entryDx=0;entryDy=0;" value="ontrack">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="-610" y="1485" />
-              <mxPoint x="300" y="1485" />
-              <mxPoint x="300" y="1625" />
-              <mxPoint x="220" y="1625" />
-              <mxPoint x="220" y="1650" />
-            </Array>
-            <mxPoint x="-610.018" y="1540" as="sourcePoint" />
-          </mxGeometry>
+        <mxCell id="code-e8" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.4375;exitY=0.0;exitDx=0;exitDy=0;entryX=0.1429;entryY=0.0;entryDx=0;entryDy=0;" target="ConnectionFactory" value="creators로 연결 생성">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="-300" y="235"/><mxPoint x="700" y="235"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="code-e8" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.875;exitY=1.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="ConnectionFactory" value="creators로 연결 생성">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="-500" y="1110" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="rtc-e5" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.0;exitY=0.8696;exitDx=0;exitDy=0;entryX=1.0;entryY=0.2759;entryDx=0;entryDy=0;" target="RTCPeerConnection" value="has (#pc)">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1200" y="1060"/><mxPoint x="1200" y="1200"/></Array></mxGeometry>
         </mxCell>
-        <mxCell id="rtc-e5" edge="1" parent="1" source="UdpPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.6765;exitY=1.0;exitDx=0;exitDy=0;entryX=1.0;entryY=0.4828;entryDx=0;entryDy=0;" target="RTCPeerConnection" value="has (#pc)">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1560" y="1700" />
-            </Array>
-          </mxGeometry>
+        <mxCell id="note-video" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;dashed=1;fontColor=#000000;" value="&lt;b&gt;영상(VideoPunchConnection)에는 MessageTransfer가 필요 없다&lt;/b&gt;&lt;br&gt;영상을 패킷 크기로 나누는 일은 브라우저(WebRTC 엔진)가 RTP로 알아서 한다.&lt;br&gt;MessageTransfer는 tcp(DataChannel)로 보내는 큰 text, file만 나눈다." vertex="1">
+          <mxGeometry height="115" width="300" x="1090" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="code-e9" edge="1" parent="1" source="code-PeerManager" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=1.0;exitY=0.0964;exitDx=0;exitDy=0;entryX=0.0;entryY=0.7333;entryDx=0;entryDy=0;" target="MessageTransfer" value="tcp 연결마다 하나씩 사용">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="100" y="420"/><mxPoint x="100" y="360"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="LocalConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«implements WebRtcConnection»&lt;br&gt;&lt;b&gt;LocalConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;같은 네트워크 방식: host 후보(내부 주소)까지 보내서 연결 (UdpPunchConnection의 형제)&lt;hr size=&quot;1&quot;&gt;+pc: RTCPeerConnection&lt;br&gt;-timer: Timeout&lt;hr size=&quot;1&quot;&gt;+run(relay: Relay, isCaller: boolean, afterRemote: function): Promise&amp;lt;void&amp;gt;&lt;br&gt;-makeOffer(): Promise&amp;lt;string&amp;gt;&lt;br&gt;-acceptAnswer(answerSdp: string): Promise&amp;lt;void&amp;gt;&lt;br&gt;-makeAnswer(offerSdp: string): Promise&amp;lt;string&amp;gt;&lt;br&gt;+isArrive(): boolean&lt;br&gt;+close(): void" vertex="1">
+          <mxGeometry height="230" width="340" x="1830" y="860" as="geometry" />
+        </mxCell>
+        <mxCell id="loc-e1" edge="1" parent="1" source="LocalConnection" style="endArrow=block;endFill=0;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.3529;exitY=0.0;exitDx=0;exitDy=0;entryX=0.7576;entryY=1.0;entryDx=0;entryDy=0;" target="WebRtcConnection" value="implements">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1950" y="780"/><mxPoint x="1650" y="780"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="loc-e2" edge="1" parent="1" source="LocalConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.7812;entryY=0.0;entryDx=0;entryDy=0;" target="Relay" value="SDP 교환">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2000" y="1120"/><mxPoint x="1830" y="1120"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="fin-e21" edge="1" parent="1" source="DataPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.8824;exitY=0.0;exitDx=0;exitDy=0;entryX=0.2424;entryY=0.0;entryDx=0;entryDy=0;" target="WebRtcConnection" value="has">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="800" y="490"/><mxPoint x="1480" y="490"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="fin-e22" edge="1" parent="1" source="VideoPunchConnection" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=1.0;exitY=0.4;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" target="WebRtcConnection" value="has">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="fin-e25" edge="1" parent="1" source="note-video" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.3667;exitY=1;exitDx=0;exitDy=0;entryX=0.7647;entryY=0.0;entryDx=0;entryDy=0;" target="VideoPunchConnection" value="">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="WebRtcConnection" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;spacingTop=4;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;div style=&quot;text-align:center&quot;&gt;«interface»&lt;br&gt;&lt;b&gt;WebRtcConnection&lt;/b&gt;&lt;/div&gt;&lt;hr size=&quot;1&quot;&gt;+pc: RTCPeerConnection&lt;br&gt;+run(relay: Relay, isCaller: boolean, afterRemote: function): Promise&amp;lt;void&amp;gt;" vertex="1">
+          <mxGeometry height="100" width="330" x="1400" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="fin-e30" edge="1" parent="1" source="WebRtcConnection" style="endArrow=block;endFill=0;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;html=1;exitX=0.6667;exitY=0.0;exitDx=0;exitDy=0;entryX=0.6667;entryY=1.0;entryDx=0;entryDy=0;" target="Connection" value="extends">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

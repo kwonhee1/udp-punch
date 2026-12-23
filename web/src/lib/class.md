@@ -8,26 +8,31 @@ PeerManager.start()
 ### PeerManager
 로비(접속 기기 목록)와 상대별 연결을 관리한다.
 상대를 누르면 중계로 SDP를 주고받아 펀칭을 끝낸 연결을 만들고, 상대별로 보관하며 주기적으로 살아 있는지 확인한다.
+상대 공인 IP가 같으면 같은 네트워크 방식(LocalConnection), 다르면 공인 주소 방식(UdpPunchConnection)으로 연결한다.
 화면에는 subscribe / getSnapshot으로 상태만 넘기고, 파일 보내기와 화면 공유 요청도 여기서 받는다.
 
 ### Connection (Interface)
-상대 한 명과의 연결이 지켜야 할 약속이다 (send, handle, isArrive, close).
-TcpConnection은 DataChannel처럼 순서와 전달이 보장되는 연결, UdpConnection은 영상 같은 실시간 연결이다.
-ConnectionTypes에 연결 종류별 인터페이스를 모아 두며, 새 종류는 여기에 한 줄을 추가한다.
+상대 한 명과의 연결이 공통으로 지켜야 할 약속이다 (isArrive, close).
 
-### UdpPunchConnection (추상 클래스)
-UDP 홀 펀칭을 담당한다. RTCPeerConnection으로 offer/answer를 만들고, 중계로 SDP를 주고받고, 연결이 완료될 때까지 기다린다.
-연결 위에서 무엇을 주고받는지는 하위 클래스가 beforeOffer, afterRemote에서 자기 채널을 만들어 정한다. 20초 안에 안 되면 실패한다.
+### WebRtcConnection (Interface)
+Connection을 확장한다. RTCPeerConnection(pc)을 노출하고, run으로 중계를 통해 SDP를 주고받아 펀칭을 끝낸다.
+DataPunchConnection, VideoPunchConnection이 이 연결을 가지고 그 위에 채널을 올린다.
 
-### DataPunchConnection (implements TcpConnection)
-UdpPunchConnection을 상속한다. DataChannel로 Message를 주고받는다.
-보내는 쪽 버퍼가 차면 비워질 때까지 send가 기다린다.
+### UdpPunchConnection, LocalConnection (implements WebRtcConnection)
+PunchBase(offer/answer 교환, 후보 수집 대기, 20초 시간 제한)를 상속한 얇은 클래스다.
+UdpPunchConnection은 host 후보를 빼고 공인 주소로만, LocalConnection은 host 후보(내부 주소)까지 보내 같은 네트워크 안에서 연결한다.
 
-### VideoPunchConnection (implements UdpConnection)
-UdpPunchConnection을 상속한다. 미리 만들어 둔 영상 통로의 트랙을 바꿔 끼워 화면을 보내고, 상대 영상이 흐르기 시작하면 알린다.
+### DataPunchConnection
+WebRtcConnection을 가지고 그 위에 DataChannel을 올려 Message를 주고받는다 (tcp).
+보내는 쪽 버퍼가 차면 비워질 때까지 send가 기다리고, 채널이 닫히면 연결도 닫는다.
+
+### VideoPunchConnection
+WebRtcConnection을 가지고 그 위에 영상 통로를 올려 화면을 주고받는다 (udp).
+미리 만들어 둔 통로의 트랙을 바꿔 끼워 올리고(publish), 상대 영상이 흐르기 시작하거나 멈추면 알린다(onStream).
 
 ### ConnectionFactory
-연결 종류별로 연결을 만드는 방법(creators)을 모아 둔다. 새 종류를 빼먹으면 컴파일 에러가 난다.
+연결 종류별로 연결을 만드는 방법(creators)을 모아 둔다. local에 따라 LocalConnection 또는 UdpPunchConnection을 골라 넣는다.
+새 종류를 빼먹으면 컴파일 에러가 난다.
 
 ### Relay (Interface)
 연결을 맺기 전에 SDP를 상대에게 건네는 통로다. 펀칭이 끝나면 쓰지 않는다.
@@ -37,15 +42,15 @@ Supabase Realtime 채널로 SDP를 주고받는다. 상대 한 명, 연결 한 �
 먼저 도착한 메시지는 받아 두었다가 receive가 불리면 돌려준다.
 
 ### RelayMessage
-중계로 오가는 메시지 한 건이다. 보낸 사람, 받는 사람, 연결 id(sid), 연결 종류, offer/answer 구분, SDP를 가진다.
+중계로 오가는 메시지 한 건이다. 보낸 사람, 받는 사람, 연결 id(sid), 연결 종류, offer/answer 구분, SDP, 같은 네트워크 방식 여부(local)를 가진다.
 
 ### Message
-상대와 주고받는 메시지 한 건이다. 종류는 ping, pong, text, file, video이다.
+상대와 주고받는 메시지 한 건이다. 종류는 ping, pong, text, file, notice(앱 알림 문자열)이다.
 큰 메시지의 조각 정보(ChunkInfo)를 가질 수 있고, 전송용으로 바꾸고(serialize) 되돌릴 때(deserialize) 형식을 검사한다.
 
 ### MessageTransfer
-TcpConnection 위에서 큰 메시지(text, file)를 조각으로 나누어 보내고, 받은 조각을 다시 합친다.
-보내는 중인 메시지를 취소할 수 있고, 조각이 오다 멈춘 메시지는 버린다.
+DataPunchConnection 위에서 큰 메시지(text, file)를 조각으로 나누어 보내고, 받은 조각을 다시 합친다.
+보내는 중인 메시지를 취소할 수 있고, 조각이 오다 멈춘 메시지는 버린다. 영상은 브라우저가 알아서 나누므로 쓰지 않는다.
 
 ## 클래스 다이어그램
 
@@ -59,45 +64,45 @@ classDiagram
         +sendFile(peerId: string, file: File) void
         +startScreenShare(peerId: string) void
         +stopScreenShare(peerId: string) void
-        +get(peerId: string, type: ConnectionType) Connection
+        +isSameNetwork(peer: PeerInfo) boolean
+        +get(peerId: string, type: ConnectionType) ConnectionTypes[K]
         +subscribe(fn: function) function
         +getSnapshot() Snapshot
     }
 
     class Connection {
         <<interface>>
-        +send(message: Message) Promise~void~
-        +handle(handler: function) void
         +isArrive() boolean
         +close() void
     }
 
-    class TcpConnection {
+    class WebRtcConnection {
         <<interface>>
+        +pc: RTCPeerConnection
+        +run(relay: Relay, isCaller: boolean, afterRemote: function) Promise~void~
     }
 
-    class UdpConnection {
-        <<interface>>
-    }
-
-    class UdpPunchConnection {
+    class PunchBase {
         <<abstract>>
-        #pc: RTCPeerConnection
-        +makeOffer() Promise~string~
-        +acceptAnswer(answerSdp: string) Promise~void~
-        +makeAnswer(offerSdp: string) Promise~string~
-        #beforeOffer() void
-        #afterRemote() void
-        +isArrive() boolean
-        +close() void
+        +local: boolean
     }
+
+    class UdpPunchConnection
+    class LocalConnection
 
     class DataPunchConnection {
-        +punch(relay: Relay, isCaller: boolean)$ Promise~DataPunchConnection~
+        +connection: WebRtcConnection
+        +punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection)$ Promise~DataPunchConnection~
+        +send(message: Message) Promise~void~
+        +handle(handler: function) void
     }
 
     class VideoPunchConnection {
-        +punch(relay: Relay, isCaller: boolean)$ Promise~VideoPunchConnection~
+        +connection: WebRtcConnection
+        +punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection)$ Promise~VideoPunchConnection~
+        +publish(stream: MediaStream) Promise~void~
+        +unpublish() Promise~void~
+        +onStream(handler: function) void
     }
 
     class ConnectionFactory {
@@ -122,6 +127,7 @@ classDiagram
         +connection: ConnectionType
         +type: offer | answer
         +sdp: string
+        +local: boolean
     }
 
     class Message {
@@ -141,23 +147,26 @@ classDiagram
         +handle(handler: function) void
     }
 
-    Connection <|-- TcpConnection
-    Connection <|-- UdpConnection
-    UdpPunchConnection <|-- DataPunchConnection : extends
-    UdpPunchConnection <|-- VideoPunchConnection : extends
-    TcpConnection <|.. DataPunchConnection : implements
-    UdpConnection <|.. VideoPunchConnection : implements
-    Relay <|.. SupabaseRelay : implements
+    Connection <|-- WebRtcConnection
+    WebRtcConnection <|.. PunchBase : implements
+    PunchBase <|-- UdpPunchConnection : extends
+    PunchBase <|-- LocalConnection : extends
+    DataPunchConnection --> WebRtcConnection : has
+    VideoPunchConnection --> WebRtcConnection : has
     ConnectionFactory ..> DataPunchConnection : creates
     ConnectionFactory ..> VideoPunchConnection : creates
-    UdpPunchConnection ..> Relay : SDP 교환
+    ConnectionFactory ..> UdpPunchConnection : local=false
+    ConnectionFactory ..> LocalConnection : local=true
+    PunchBase ..> Relay : SDP 교환
     Relay ..> RelayMessage : 주고받음
-    PeerManager --> Connection : 상대별로 보관
+    Relay <|.. SupabaseRelay : implements
+    PeerManager --> DataPunchConnection : 상대별로 보관
+    PeerManager --> VideoPunchConnection : 상대별로 보관
     PeerManager ..> SupabaseRelay : creates
     PeerManager --> MessageTransfer : 상대별로 보관
-    MessageTransfer --> TcpConnection : has
+    MessageTransfer --> DataPunchConnection : has
     MessageTransfer ..> Message : 나누고 합침
-    Connection ..> Message : 주고받음
+    DataPunchConnection ..> Message : 주고받음
 ```
 
 ## 외부 의존

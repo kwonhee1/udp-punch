@@ -1,9 +1,9 @@
-// 상대와 주고받는 메시지 한 건. 텍스트, 파일, 영상, ping/pong을 모두 이 클래스로 나타낸다.
+// 상대와 주고받는 메시지 한 건. 텍스트, 파일, 알림, ping/pong을 이 클래스로 나타낸다. (영상은 Message가 아니라 UdpConnection이 스트림으로 다룬다)
 // 큰 메시지는 MessageTransfer가 조각(chunk)으로 나누어 보내고, 받는 쪽에서 다시 합친다.
 
-export type MessageType = "ping" | "pong" | "text" | "file" | "video";
+export type MessageType = "ping" | "pong" | "text" | "file" | "notice";
 
-const MESSAGE_TYPES: readonly MessageType[] = ["ping", "pong", "text", "file", "video"];
+const MESSAGE_TYPES: readonly MessageType[] = ["ping", "pong", "text", "file", "notice"];
 
 export const MAX_NAME_LENGTH = 255;
 export const MAX_MIME_LENGTH = 100;
@@ -13,6 +13,8 @@ export const CHUNK_SIZE = 16 * 1024;
 export const MAX_CHUNK_COUNT = 2 ** 31 - 1;
 /** 조각으로 나누지 않고 한 번에 받는 문자열의 최대 길이 */
 const MAX_TEXT_LENGTH = 1024 * 1024;
+/** 알림 문자열의 최대 길이 */
+const MAX_NOTICE_LENGTH = 256;
 
 /** 조각 정보. 같은 메시지의 조각은 id가 같고, index는 0부터 total - 1까지다. */
 export interface ChunkInfo {
@@ -21,8 +23,8 @@ export interface ChunkInfo {
   total: number;
 }
 
-/** ping·pong: 보낸 시각(number) / text: 문자열 / file: 바이너리 / video: MediaStream(받는 쪽에서 만든 것) 또는 null(중지) */
-export type MessageData = number | string | ArrayBuffer | MediaStream | null;
+/** ping·pong: 보낸 시각(number) / text, notice: 문자열 / file: 바이너리 */
+export type MessageData = number | string | ArrayBuffer;
 
 /** 전송 형식의 머리말. 문자열 메시지는 data까지 담고, 바이너리 메시지는 data를 뒤에 따로 붙인다. */
 interface Header {
@@ -38,7 +40,7 @@ export class Message {
   private constructor(
     readonly type: MessageType,
     readonly data: MessageData,
-    /** ping·pong·video: 0 / text: 문자열 길이 / file: 바이트 수 / 조각: 조각 안의 바이트 수 */
+    /** ping·pong: 0 / text, notice: 문자열 길이 / file: 바이트 수 / 조각: 조각 안의 바이트 수 */
     readonly size: number,
     /** file만 값이 있다 */
     readonly name: string | null,
@@ -64,9 +66,9 @@ export class Message {
     return new Message("file", data, data.byteLength, name.slice(0, MAX_NAME_LENGTH), mime.slice(0, MAX_MIME_LENGTH), null);
   }
 
-  /** 영상 메시지. stream이 null이면 영상 중지를 뜻한다. */
-  static video(stream: MediaStream | null): Message {
-    return new Message("video", stream, 0, null, null, null);
+  /** 앱 알림 한 건 (예: "screen:off"). 받는 쪽이 문자열을 보고 처리한다. */
+  static notice(text: string): Message {
+    return new Message("notice", text, text.length, null, null, null);
   }
 
   /** 큰 text/file 메시지의 조각 하나. 내용(data)은 원래 메시지의 바이트 일부다. */
@@ -74,9 +76,8 @@ export class Message {
     return new Message(original.type, data, data.byteLength, original.name, original.mime, chunk);
   }
 
-  /** 전송용으로 바꾼다. 바이너리 내용이 있으면 ArrayBuffer, 아니면 JSON 문자열이다. video는 null만 보낼 수 있다. */
+  /** 전송용으로 바꾼다. 바이너리 내용이 있으면 ArrayBuffer, 아니면 JSON 문자열이다. */
   serialize(): string | ArrayBuffer {
-    if (this.data instanceof MediaStream) throw new Error("영상 스트림은 직렬화할 수 없음");
     const header: Header = { t: this.type, s: this.size, n: this.name, m: this.mime, c: this.chunk };
     if (!(this.data instanceof ArrayBuffer)) {
       header.d = this.data;
@@ -157,9 +158,11 @@ function fromHeader(h: Header, binary: ArrayBuffer | null): Message {
       if (binary.byteLength !== h.s) throw new Error("file 크기가 맞지 않음");
       return Message.file(binary, h.n, h.m ?? "");
     }
-    case "video": {
-      if (h.d !== null || binary || h.c) throw new Error("video는 null만 받을 수 있음");
-      return Message.video(null);
+    case "notice": {
+      if (typeof h.d !== "string" || h.d.length === 0 || h.d.length > MAX_NOTICE_LENGTH || binary || h.c) {
+        throw new Error("notice data가 올바르지 않음");
+      }
+      return Message.notice(h.d);
     }
   }
 }

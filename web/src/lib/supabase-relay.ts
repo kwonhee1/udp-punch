@@ -27,7 +27,7 @@ export class SupabaseRelay implements Relay {
     readonly isCaller: boolean,
   ) {}
 
-  async send(message: Pick<RelayMessage, "type" | "sdp">): Promise<void> {
+  async send(message: Pick<RelayMessage, "type" | "sdp" | "local">): Promise<void> {
     if (this.closed) throw new Error("중계가 닫힘");
     if (message.sdp.length > MAX_SDP_LENGTH) throw new Error("SDP가 너무 김");
     const full: RelayMessage = {
@@ -37,6 +37,7 @@ export class SupabaseRelay implements Relay {
       connection: this.connection,
       type: message.type,
       sdp: message.sdp,
+      local: message.local === true,
     };
     const result: string = await this.channel.send({ type: "broadcast", event: SIGNAL_EVENT, payload: full });
     if (result !== "ok") throw new Error(`중계 전송 실패: ${result}`);

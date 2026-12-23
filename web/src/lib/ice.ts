@@ -38,3 +38,21 @@ export async function probePublicIp(iceServers: RTCIceServer[] = STUN_SERVERS): 
   const list: string[] = [...ips];
   return list.find((ip) => !ip.includes(":")) ?? list[0] ?? null;
 }
+
+/** SDP 후보 줄 중 keep이 false인 줄을 지우고, 지운 수·남은 수를 센다. */
+export function filterCandidates(sdp: string, keep: (candidateLine: string) => boolean): { sdp: string; removed: number; kept: number } {
+  let removed = 0;
+  let kept = 0;
+  const lines: string[] = sdp.split("\r\n").filter((line) => {
+    if (!line.startsWith("a=candidate:")) return true;
+    if (!keep(line)) {
+      removed++;
+      return false;
+    }
+    kept++;
+    return true;
+  });
+  return { sdp: lines.join("\r\n"), removed, kept };
+}
+
+export const isHostCandidate = (line: string): boolean => / typ host( |$)/.test(line);

@@ -1,28 +1,33 @@
-// 상대 한 명과의 연결이 지켜야 할 약속. 어떤 방식(DataChannel, 영상 등)인지는 구현체가 정한다.
+// 상대 한 명과의 연결이 지켜야 할 약속.
+// Connection은 살아 있는지 확인과 닫기뿐이고, WebRTC로 맺는 연결은 WebRtcConnection이 더 약속한다.
+// 연결 위에서 무엇을 주고받는지는 DataPunchConnection(메시지), VideoPunchConnection(영상)이 정한다.
 
-import type { Message } from "./message";
+import type { DataPunchConnection } from "./data-punch-connection";
+import type { Relay } from "./relay";
+import type { VideoPunchConnection } from "./video-punch-connection";
 
-export interface Connection<T extends Message> {
-  /** 메시지 하나를 보낸다. 보낼 수 없으면(버퍼가 가득 찬 동안) 여유가 생길 때까지 기다린다. 연결이 끊겼으면 예외 */
-  send(message: T): Promise<void>;
-  /** 받은 메시지를 처리할 함수를 등록한다. 등록 전에 도착한 메시지는 등록할 때 한꺼번에 넘긴다. */
-  handle(handler: (message: T) => void): void;
+export interface Connection {
   /** 살아 있는지 */
   isArrive(): boolean;
   /** 연결을 닫고 리소스를 정리한다 */
   close(): void;
 }
 
-/** 순서와 전달이 보장되는 연결 (DataChannel) */
-export interface TcpConnection extends Connection<Message> {}
+/** WebRTC(RTCPeerConnection)로 맺는 연결. DataPunchConnection, VideoPunchConnection이 이 위에 올라탄다. */
+export interface WebRtcConnection extends Connection {
+  readonly pc: RTCPeerConnection;
+  /**
+   * 중계로 SDP를 주고받아 펀칭을 끝낸다. 올라탄 쪽이 필요한 채널(DataChannel, 영상 통로)은 run을 부르기 전에 pc에 만들어 둔다.
+   * afterRemote는 상대 offer를 적용한 직후, answer를 만들기 직전에 한 번 불린다 (받는 쪽만).
+   * 실패하거나 시간이 지나면 연결을 닫고 예외를 던진다.
+   */
+  run(relay: Relay, isCaller: boolean, afterRemote?: () => void): Promise<void>;
+}
 
-/** 순서와 전달을 보장하지 않는 실시간 연결 (영상) */
-export interface UdpConnection extends Connection<Message> {}
-
-/** 연결 종류별 인터페이스. 새 종류는 여기에 한 줄을 추가한다. */
+/** 연결 종류별로 상대와 맺어 둔 연결. 새 종류는 여기에 한 줄을 추가한다. */
 export interface ConnectionTypes {
-  tcp: TcpConnection;
-  udp: UdpConnection;
+  tcp: DataPunchConnection;
+  udp: VideoPunchConnection;
 }
 
 export type ConnectionType = keyof ConnectionTypes;

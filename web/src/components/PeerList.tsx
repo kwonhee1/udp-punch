@@ -22,6 +22,7 @@ export function PeerList({ manager, snapshot }: { manager: PeerManager; snapshot
               key={p.id}
               peer={p}
               view={snapshot.views[p.id]}
+              sameNetwork={manager.isSameNetwork(p)}
               onConnect={() => manager.connect(p.id)}
               onPing={() => manager.ping(p.id)}
               onSendFile={(file) => manager.sendFile(p.id, file)}
@@ -39,21 +40,23 @@ export function PeerList({ manager, snapshot }: { manager: PeerManager; snapshot
 interface PeerItemProps {
   peer: PeerInfo;
   view: PeerView | undefined;
+  sameNetwork: boolean;
   onConnect: () => void;
   onPing: () => void;
   onSendFile: (file: File) => void;
   onToggleShare: () => void;
 }
 
-function PeerItem({ peer, view, onConnect, onPing, onSendFile, onToggleShare }: PeerItemProps) {
+function PeerItem({ peer, view, sameNetwork, onConnect, onPing, onSendFile, onToggleShare }: PeerItemProps) {
   return (
     <li className="peer">
       <div className="info">
         <div className="name">
           {peer.name}
+          {sameNetwork && <span className="badge">같은 네트워크</span>}
         </div>
         <div className="label">{[peer.device, peer.ip].filter(Boolean).join(" · ")}</div>
-        {view && <StatusLine view={view} />}
+        {view && <StatusLine view={view} sameNetwork={sameNetwork} />}
         {view?.state === "connected" && <FileLine view={view} />}
       </div>
       <PeerButton
@@ -67,11 +70,12 @@ function PeerItem({ peer, view, onConnect, onPing, onSendFile, onToggleShare }: 
   );
 }
 
-function StatusLine({ view }: { view: PeerView }) {
+function StatusLine({ view, sameNetwork }: { view: PeerView; sameNetwork: boolean }) {
   const [text, cls] = STATE_TEXT[view.state];
   let line = text;
   if (view.state === "connected" && view.rtt != null) line += ` · 왕복 ${view.rtt.toFixed(1)}ms`;
   if (view.state === "failed" && view.reason) line += ` (${view.reason})`;
+  if (view.state === "failed" && sameNetwork) line += " · 같은 네트워크: 공유기가 기기 사이 통신을 막고 있을 수 있습니다";
   return <div className={`status ${cls}`}>{line}</div>;
 }
 
@@ -86,7 +90,7 @@ function FileLine({ view }: { view: PeerView }) {
   );
 }
 
-function PeerButton({ view, onConnect, onPing, onSendFile, onToggleShare }: Omit<PeerItemProps, "peer">) {
+function PeerButton({ view, onConnect, onPing, onSendFile, onToggleShare }: Omit<PeerItemProps, "peer" | "sameNetwork">) {
   if (view?.state === "connected") {
     return (
       <div className="actions">

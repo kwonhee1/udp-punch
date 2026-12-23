@@ -21,6 +21,11 @@ connect(peerId: string): void
 - 상대에게 tcp 연결을 건다. 결과는 상대별 상태(PeerView)에 남는다.
 
 ```ts
+isSameNetwork(peer: PeerInfo): boolean
+```
+- 상대의 공인 IP가 내 것과 같은지 알려 준다. 같으면 같은 네트워크 방식으로 연결한다.
+
+```ts
 get<K extends ConnectionType>(peerId: string, type: K): ConnectionTypes[K] | undefined
 ```
 - 상대와 맺어 둔 연결을 종류별로 꺼낸다. 없으면 undefined.

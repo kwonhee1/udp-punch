@@ -1,19 +1,8 @@
 # connection.ts
 
 ## Connection (Interface)
-상대 한 명과의 연결이 지켜야 할 약속이다. 어떤 방식(DataChannel, 영상 등)인지는 구현체가 정한다.
-PeerManager는 구현체를 모르고 이 인터페이스로만 연결을 다룬다.
-구현체: DataPunchConnection, VideoPunchConnection
-
-```ts
-send(message: T): Promise<void> // throws 연결되지 않음 | 연결이 끊김
-```
-- 메시지 하나를 보낸다. 보내는 쪽 버퍼가 차 있으면 여유가 생길 때까지 기다린다.
-
-```ts
-handle(handler: (message: T) => void): void
-```
-- 받은 메시지를 처리할 함수를 등록한다. 등록하기 전에 도착한 메시지는 등록할 때 한꺼번에 넘긴다.
+상대 한 명과의 연결이 공통으로 지켜야 할 약속이다. WebRTC가 아닌 연결도 이것만 구현하면 된다.
+구현체: PunchBase(UdpPunchConnection, LocalConnection)를 거친 WebRtcConnection 구현체
 
 ```ts
 isArrive(): boolean
@@ -25,14 +14,25 @@ close(): void
 ```
 - 연결을 닫고 리소스를 정리한다.
 
-## TcpConnection (Interface)
-순서와 전달이 보장되는 연결이다 (DataChannel). Connection의 함수를 그대로 쓴다.
-구현체: DataPunchConnection
+## WebRtcConnection (Interface)
+Connection을 확장한다. WebRTC(RTCPeerConnection)로 맺는 연결이다.
+DataPunchConnection, VideoPunchConnection이 이것을 가지고 그 위에 채널을 올린다.
+구현체: UdpPunchConnection, LocalConnection
 
-## UdpConnection (Interface)
-순서와 전달을 보장하지 않는 실시간 연결이다 (영상). Connection의 함수를 그대로 쓴다.
-구현체: VideoPunchConnection
+```ts
+readonly pc: RTCPeerConnection
+```
+- 올라탄 쪽이 DataChannel, 영상 통로를 만들 때 쓴다. 채널은 run을 부르기 전에 만든다.
+
+```ts
+run(
+  relay: Relay,
+  isCaller: boolean,
+  afterRemote?: () => void
+): Promise<void> // throws 시간 초과 | 연결 실패 | 중계가 닫힘
+```
+- 중계로 SDP를 주고받아 펀칭을 끝낸다. afterRemote는 받는 쪽이 상대 offer를 적용한 직후에 한 번 불린다.
 
 ## ConnectionTypes (Interface)
-연결 종류별 인터페이스를 모아 둔 것이다 (`tcp`, `udp`). 새 종류는 여기에 한 줄을 추가한다.
+연결 종류별로 상대와 맺어 둔 연결을 모은 것이다 (`tcp: DataPunchConnection`, `udp: VideoPunchConnection`). 새 종류는 여기에 한 줄을 추가한다.
 ConnectionType은 이 인터페이스의 키(`"tcp" | "udp"`)이고, CONNECTION_TYPES는 런타임에서 쓰는 종류 목록이다.

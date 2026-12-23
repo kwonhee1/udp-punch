@@ -14,11 +14,13 @@ export interface RelayMessage {
   connection: ConnectionType;
   type: "offer" | "answer";
   sdp: string;
+  /** offer에만 붙는다. true면 같은 네트워크 방식(내부 주소 포함)으로 연결한다. 받는 쪽도 같은 방식을 골라야 한다. */
+  local?: boolean;
 }
 
 export interface Relay {
   /** 상대에게 offer 또는 answer를 보낸다. from, to, sid, connection은 중계가 채운다. */
-  send(message: Pick<RelayMessage, "type" | "sdp">): Promise<void>;
+  send(message: Pick<RelayMessage, "type" | "sdp" | "local">): Promise<void>;
   /** 상대가 보낸 다음 메시지를 기다린다. 이미 도착한 것이 있으면 바로 돌려준다. */
   receive(): Promise<RelayMessage>;
 }
@@ -37,5 +39,5 @@ export function toRelayMessage(p: unknown): RelayMessage | null {
   const connection = CONNECTION_TYPES.find((t) => t === o.connection);
   if (!from || !to || !sid || !sdp || !connection) return null;
   if (o.type !== "offer" && o.type !== "answer") return null;
-  return { from, to, sid, connection, type: o.type, sdp };
+  return { from, to, sid, connection, type: o.type, sdp, local: o.local === true };
 }

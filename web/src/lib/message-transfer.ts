@@ -1,6 +1,6 @@
 // 큰 메시지를 조각으로 나누어 보내고, 받은 조각을 다시 합친다. TcpConnection 위에서 동작한다.
 
-import type { TcpConnection } from "./connection";
+import type { DataPunchConnection } from "./data-punch-connection";
 import { newId } from "./identity";
 import { CHUNK_SIZE, Message, type ChunkInfo } from "./message";
 
@@ -27,7 +27,7 @@ export class MessageTransfer {
   private readonly cancelled = new Set<Message>();
   private readonly assemblies = new Map<string, Assembly>();
 
-  constructor(private readonly connection: TcpConnection) {
+  constructor(private readonly connection: DataPunchConnection) {
     connection.handle((message: Message): void => this.receive(message));
   }
 
