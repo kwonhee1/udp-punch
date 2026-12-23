@@ -1,20 +1,25 @@
-// 로비(접속 기기 목록)와 상대별 연결을 관리한다.
+// 로비(접속 중인 기기 목록)와 상대별 연결을 관리한다.
 // - 목록: Supabase Realtime presence
-// - 시그널링: Supabase Realtime broadcast (offer·answer를 상대 id로 보낸다)
-// - 연결: 상대 공인 IP가 내 것과 같으면 LocalConnection, 다르면 PunchConnection
+// - 연결 맺기: Supabase Realtime broadcast로 offer/answer를 주고받고(SupabaseRelay), 펀칭이 끝난 연결을 상대별로 보관한다.
 // React에 의존하지 않는다. subscribe / getSnapshot으로 화면에 상태를 넘긴다.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
-import type { Connection, ConnectionEvent, ConnectionOptions } from "./connection";
-import { deviceLabel, newId, randomName } from "./identity";
-import { LocalConnection } from "./local";
-import { PunchConnection } from "./punch";
+import { CONNECTION_TYPES, type ConnectionType, type ConnectionTypes, type TcpConnection, type UdpConnection } from "./connection";
+import { ConnectionFactory } from "./connection-factory";
 import { formatBytes } from "./format";
-import { DEFAULT_ICE_SERVERS, probePublicIp } from "./rtc";
+import { deviceLabel, newId, randomName } from "./identity";
+import { probePublicIp } from "./ice";
+import { Message } from "./message";
+import { MessageTransfer } from "./message-transfer";
+import { toRelayMessage, type RelayMessage } from "./relay";
+import { SIGNAL_EVENT, SupabaseRelay } from "./supabase-relay";
 
 const LOBBY_TOPIC = "lobby";
-const CONNECT_TIMEOUT_MS = 20000;
 const MAX_LOGS = 500;
+/** 연결이 살아 있는지 확인하는 간격 */
+const WATCH_INTERVAL_MS = 1000;
+/** 이 횟수만큼 연달아 살아 있지 않으면 연결이 끊긴 것으로 본다 */
+const WATCH_MISSES = 3;
 
 export interface PeerInfo {
   id: string;
@@ -23,25 +28,19 @@ export interface PeerInfo {
   ip: string | null;
 }
 
-/** local: 같은 네트워크 방식 (LocalConnection) / punch: 공인 주소 방식 (PunchConnection) */
-export type ConnectionMode = "local" | "punch";
+/** 화면에 보여 줄 상대별 연결 상태 */
+export type PeerState = "connecting" | "connected" | "failed" | "closed";
 
-export type SessionState = "gathering" | "waiting" | "punching" | "connected" | "disconnected" | "failed" | "closed";
-
-export interface SessionView {
-  role: "caller" | "callee";
-  mode: ConnectionMode;
-  state: SessionState;
-  pair?: string | null;
-  rtt?: number;
+export interface PeerView {
+  state: PeerState;
   reason?: string;
-  /** 연결된 뒤: 한 번에 보낼 수 있는 최대 파일 크기 (바이트) */
-  maxFileSize?: number | null;
+  /** 마지막 ping의 왕복 시간 (ms) */
+  rtt?: number;
   /** 마지막 파일 보내기 결과 */
   fileNote?: { ok: boolean; text: string };
   /** 내가 이 상대에게 화면을 공유하는 중 */
   sharing?: boolean;
-  /** 화면 공유 시작·중지 실패 안내 */
+  /** 화면 공유 시작·중지 안내 */
   screenNote?: string;
   /** 상대가 공유 중인 화면 */
   remoteScreen?: MediaStream | null;
@@ -63,7 +62,7 @@ export interface Snapshot {
   lobby: string;
   ipProbed: boolean;
   peers: readonly PeerInfo[];
-  sessions: Readonly<Record<string, SessionView>>;
+  views: Readonly<Record<string, PeerView>>;
   files: readonly ReceivedFile[];
   logs: readonly string[];
 }
@@ -71,32 +70,23 @@ export interface Snapshot {
 export interface PeerManagerConfig {
   supabaseUrl: string;
   supabaseKey: string;
-  iceServers?: RTCIceServer[];
 }
-
-interface Session {
-  sid: string;
-  answered: boolean;
-  conn: Connection;
-  view: SessionView;
-  timer: ReturnType<typeof setTimeout>;
-}
-
-type Signal = {
-  from: string;
-  to: string;
-  kind: "offer" | "answer";
-  sid: string;
-  sdp: string;
-  /** offer에만 붙는다. true면 받는 쪽도 LocalConnection을 쓴다 (2단계 신호 형식과 호환) */
-  local?: boolean;
-};
 
 export class PeerManager {
   private readonly config: PeerManagerConfig;
   private readonly me: PeerInfo;
   private readonly peers = new Map<string, PeerInfo>();
-  private readonly sessions = new Map<string, Session>();
+  /** 상대 id → 종류별 연결 */
+  private readonly conns = new Map<string, Partial<ConnectionTypes>>();
+  /** 상대 id → tcp 연결 위에서 큰 메시지를 나누고 합치는 객체 */
+  private readonly transfers = new Map<string, MessageTransfer>();
+  /** 연결을 맺는 중인 중계. 키는 `상대 id:종류` */
+  private readonly relays = new Map<string, SupabaseRelay>();
+  private readonly opening = new Map<string, Promise<void>>();
+  private readonly views = new Map<string, PeerView>();
+  /** 내가 상대에게 보내는 중인 화면 */
+  private readonly shares = new Map<string, MediaStream>();
+  private readonly misses = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
   private files: ReceivedFile[] = [];
   private logs: string[] = [];
@@ -105,6 +95,7 @@ export class PeerManager {
   private db: SupabaseClient | null = null;
   private channel: RealtimeChannel | null = null;
   private subscribed = false;
+  private watchdog: ReturnType<typeof setInterval> | null = null;
   private gen = 0; // start/stop마다 증가. 이전 start의 늦은 콜백을 무시하는 데 쓴다.
   private snapshot: Snapshot;
 
@@ -114,7 +105,7 @@ export class PeerManager {
     this.snapshot = this.buildSnapshot();
   }
 
-  // ===== 외부 API =====
+  // ===== 화면에 상태 넘기기 =====
 
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
@@ -123,10 +114,12 @@ export class PeerManager {
 
   getSnapshot = (): Snapshot => this.snapshot;
 
+  // ===== 시작과 끝 =====
+
   start(): void {
     if (this.db) return;
     const gen = ++this.gen;
-    const alive = () => gen === this.gen;
+    const alive = (): boolean => gen === this.gen;
 
     if (!this.config.supabaseUrl || !this.config.supabaseKey) {
       this.lobby = "설정 없음 (.env 확인)";
@@ -156,10 +149,10 @@ export class PeerManager {
       this.emit();
     });
 
-    channel.on("broadcast", { event: "signal" }, ({ payload }) => {
+    channel.on("broadcast", { event: SIGNAL_EVENT }, ({ payload }) => {
       if (!alive()) return;
-      const sig = toSignal(payload);
-      if (sig && sig.to === this.me.id) this.run(() => this.handleSignal(sig));
+      const message = toRelayMessage(payload);
+      if (message && message.to === this.me.id) this.run(() => this.handleSignal(message));
     });
 
     channel.subscribe((status) => {
@@ -171,8 +164,10 @@ export class PeerManager {
       this.emit();
     });
 
+    this.watchdog = setInterval(() => this.check(), WATCH_INTERVAL_MS);
+
     this.run(async () => {
-      const ip = await probePublicIp(this.config.iceServers ?? DEFAULT_ICE_SERVERS);
+      const ip = await probePublicIp();
       if (!alive()) return;
       this.me.ip = ip;
       this.ipProbed = true;
@@ -184,10 +179,8 @@ export class PeerManager {
 
   stop(): void {
     this.gen++;
-    for (const id of [...this.sessions.keys()]) this.endSession(id);
+    this.close();
     this.peers.clear();
-    for (const f of this.files) URL.revokeObjectURL(f.url);
-    this.files = [];
     this.subscribed = false;
     const db = this.db;
     this.db = null;
@@ -197,224 +190,335 @@ export class PeerManager {
     this.emit();
   }
 
-  /** 목록에서 상대를 눌렀을 때 */
-  connect(peerId: string): void {
-    this.run(() => this.connectTo(peerId));
-  }
-
-  ping(peerId: string): void {
-    this.sessions.get(peerId)?.conn.ping();
-  }
-
-  /** 연결된 상대에게 파일 하나를 보낸다. 결과는 세션의 fileNote와 로그에 남는다. */
-  sendFile(peerId: string, file: File): void {
-    const s = this.sessions.get(peerId);
-    if (!s || s.view.state !== "connected") {
-      this.log(`[${this.tag(peerId)}] 파일 보내기 실패: 연결되지 않음`);
-      return;
+  /** 열려 있는 연결과 중계, 타이머, 공유 중인 화면, 받은 파일 주소를 모두 정리한다 */
+  private close(): void {
+    if (this.watchdog) clearInterval(this.watchdog);
+    this.watchdog = null;
+    for (const relay of this.relays.values()) relay.close();
+    this.relays.clear();
+    this.opening.clear();
+    for (const stream of this.shares.values()) stopStream(stream);
+    this.shares.clear();
+    for (const peerId of [...this.conns.keys()]) {
+      for (const type of CONNECTION_TYPES) this.dropConn(peerId, type);
     }
-    this.updateIfCurrent(peerId, s, { fileNote: { ok: true, text: `보내는 중: ${file.name}` } });
-    s.conn.sendFile(file).then(
-      () => this.updateIfCurrent(peerId, s, { fileNote: { ok: true, text: `보냄: ${file.name} (${formatBytes(file.size)})` } }),
-      (e) => {
-        this.log(`[${this.tag(peerId)}] 파일 보내기 실패: ${errorMessage(e)}`);
-        this.updateIfCurrent(peerId, s, { fileNote: { ok: false, text: `보내기 실패: ${errorMessage(e)}` } });
-      },
-    );
-  }
-
-  /** 연결된 상대에게 내 화면을 공유한다. 버튼 클릭 핸들러 안에서 바로 호출해야 한다. */
-  startScreenShare(peerId: string): void {
-    const s = this.sessions.get(peerId);
-    if (!s || s.view.state !== "connected") return;
-    s.conn.startScreenShare().then(
-      () => this.updateIfCurrent(peerId, s, { sharing: true, screenNote: undefined }),
-      (e) => {
-        const text = e instanceof DOMException && e.name === "NotAllowedError" ? "공유가 취소됨" : errorMessage(e);
-        this.log(`[${this.tag(peerId)}] 화면 공유 실패: ${text}`);
-        this.updateIfCurrent(peerId, s, { screenNote: `화면 공유 실패: ${text}` });
-      },
-    );
-  }
-
-  stopScreenShare(peerId: string): void {
-    const s = this.sessions.get(peerId);
-    if (!s) return;
-    s.conn.stopScreenShare();
-    this.updateIfCurrent(peerId, s, { sharing: false });
-  }
-
-  isSameNetwork(peer: PeerInfo): boolean {
-    return Boolean(this.me.ip && peer.ip && this.me.ip === peer.ip);
+    this.conns.clear();
+    this.transfers.clear();
+    this.misses.clear();
+    this.views.clear();
+    for (const f of this.files) URL.revokeObjectURL(f.url);
+    this.files = [];
   }
 
   // ===== 연결 =====
 
-  private async connectTo(peerId: string): Promise<void> {
-    const peer = this.peers.get(peerId);
-    // 연결 방식은 거는 쪽만 정한다: 상대 공인 IP가 내 공인 IP와 같으면 같은 네트워크 방식
-    const mode: ConnectionMode = peer && this.isSameNetwork(peer) ? "local" : "punch";
-    this.endSession(peerId);
-    const s = this.newSession(peerId, "caller", mode);
-    this.update(peerId, "gathering");
-    try {
-      const sdp = await s.conn.createOffer();
-      if (this.sessions.get(peerId) !== s) return;
-      await this.send({ to: peerId, kind: "offer", sid: s.sid, sdp, local: mode === "local" });
-      this.log(`[${this.tag(peerId)}] offer 전송 (${MODE_TEXT[mode]}) → answer 대기`);
-      this.update(peerId, "waiting");
-    } catch (e) {
-      this.update(peerId, "failed", { reason: errorMessage(e) });
-      throw e;
-    }
+  /** 상대와 맺어 둔 연결. 없으면 undefined */
+  get<K extends ConnectionType>(peerId: string, type: K): ConnectionTypes[K] | undefined {
+    return this.conns.get(peerId)?.[type];
   }
 
-  private async handleSignal(sig: Signal): Promise<void> {
-    const { from, kind, sid, sdp } = sig;
-    if (kind === "offer") {
-      const cur = this.sessions.get(from);
-      // 양쪽이 동시에 누른 경우: id가 작은 쪽의 offer만 살린다
-      if (cur?.view.role === "caller" && !cur.answered && this.me.id < from) {
-        this.log("동시 연결 시도: 내 offer를 유지");
-        return;
-      }
-      // 받는 쪽은 판단하지 않고 거는 쪽이 정한 방식을 따른다
-      const mode: ConnectionMode = sig.local ? "local" : "punch";
-      this.endSession(from);
-      const s = this.newSession(from, "callee", mode, sid);
-      this.log(`[${this.tag(from)}] offer 수신 (${MODE_TEXT[mode]}) → answer 생성`);
-      this.update(from, "gathering");
+  /** 목록에서 상대를 눌렀을 때 */
+  connect(peerId: string): void {
+    this.run(() => this.open(peerId, "tcp"));
+  }
+
+  ping(peerId: string): void {
+    const transfer = this.transfers.get(peerId);
+    if (transfer) this.run(() => transfer.send(Message.ping(performance.now())));
+  }
+
+  /** 연결된 상대에게 파일 하나를 보낸다. 큰 파일은 조각으로 나누어 보내고, 진행 상황은 fileNote에 남는다. */
+  sendFile(peerId: string, file: File): void {
+    const transfer = this.transfers.get(peerId);
+    if (!transfer || !this.get(peerId, "tcp")?.isArrive()) {
+      this.log(`[${this.tag(peerId)}] 파일 보내기 실패: 연결되지 않음`);
+      return;
+    }
+    const note = (ok: boolean, text: string): void => this.setView(peerId, { fileNote: { ok, text } });
+    note(true, `읽는 중: ${file.name}`);
+    this.run(async () => {
       try {
-        const answer = await s.conn.createAnswer(sdp);
-        if (this.sessions.get(from) !== s) return;
-        await this.send({ to: from, kind: "answer", sid, sdp: answer });
-        this.log(`[${this.tag(from)}] answer 전송`);
-        this.update(from, "punching");
+        const data = await file.arrayBuffer();
+        let percent = -1;
+        await transfer.send(Message.file(data, file.name || "이름 없음", file.type), (sent, total) => {
+          const p = total === 0 ? 100 : Math.floor((sent / total) * 100);
+          if (p === percent) return; // 퍼센트가 바뀔 때만 화면을 갱신한다
+          percent = p;
+          note(true, `보내는 중: ${file.name} (${p}%)`);
+        });
+        note(true, `보냄: ${file.name} (${formatBytes(file.size)})`);
       } catch (e) {
-        this.update(from, "failed", { reason: errorMessage(e) });
-        throw e;
+        this.log(`[${this.tag(peerId)}] 파일 보내기 실패: ${errorMessage(e)}`);
+        note(false, `보내기 실패: ${errorMessage(e)}`);
       }
-    } else {
-      const s = this.sessions.get(from);
-      if (!s || s.view.role !== "caller" || s.sid !== sid || s.answered) return;
-      s.answered = true;
-      this.log(`[${this.tag(from)}] answer 수신 → 적용`);
-      await s.conn.acceptAnswer(sdp);
-      this.update(from, "punching");
-    }
+    });
   }
 
-  private newSession(peerId: string, role: "caller" | "callee", mode: ConnectionMode, sid = newId()): Session {
-    const tag = this.tag(peerId);
-    const opts: ConnectionOptions = {
-      isCaller: role === "caller",
-      iceServers: this.config.iceServers,
-      log: (msg) => this.log(`[${tag}] ${msg}`),
-      onEvent: (e) => {
-        if (this.sessions.get(peerId) === s) this.onConnectionEvent(peerId, e);
-      },
-    };
-    const s: Session = {
-      sid,
-      answered: false,
-      view: { role, mode, state: "gathering" },
-      timer: setTimeout(() => {
-        if (this.sessions.get(peerId) === s && s.view.state !== "connected") {
-          this.update(peerId, "failed", { reason: "시간 초과" });
+  /** 연결된 상대에게 내 화면을 공유한다. 버튼 클릭 핸들러 안에서 바로 호출해야 한다. */
+  startScreenShare(peerId: string): void {
+    if (!this.get(peerId, "tcp")?.isArrive() || this.shares.has(peerId)) return;
+    // getDisplayMedia는 사용자 클릭 직후에만 허용되므로, 아래 어떤 await보다 먼저 부른다.
+    let capture: Promise<MediaStream>;
+    try {
+      capture = navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    } catch (e) {
+      this.setView(peerId, { screenNote: `화면 공유 실패: ${errorMessage(e)}` });
+      return;
+    }
+    this.run(async () => {
+      let stream: MediaStream | null = null;
+      try {
+        stream = await capture;
+        const track = stream.getVideoTracks()[0];
+        if (!track) throw new Error("영상 트랙이 없음");
+        this.setView(peerId, { screenNote: "영상 연결 중…" });
+        const video = await this.ensureUdp(peerId);
+        await video.send(Message.video(stream));
+        this.shares.set(peerId, stream);
+        track.onended = () => this.stopScreenShare(peerId); // 브라우저의 "공유 중지"
+        this.log(`[${this.tag(peerId)}] 화면 공유 시작`);
+        this.setView(peerId, { sharing: true, screenNote: undefined });
+      } catch (e) {
+        if (stream) stopStream(stream);
+        const text = e instanceof DOMException && e.name === "NotAllowedError" ? "공유가 취소됨" : errorMessage(e);
+        this.log(`[${this.tag(peerId)}] 화면 공유 실패: ${text}`);
+        this.setView(peerId, { sharing: false, screenNote: `화면 공유 실패: ${text}` });
+      }
+    });
+  }
+
+  stopScreenShare(peerId: string): void {
+    const stream = this.shares.get(peerId);
+    this.shares.delete(peerId);
+    if (stream) stopStream(stream);
+    this.setView(peerId, { sharing: false });
+    if (!stream) return;
+    this.log(`[${this.tag(peerId)}] 화면 공유 중지`);
+    // 영상 쪽의 멈춤 알림은 몇 초 늦게 오므로, tcp로도 바로 알린다
+    const stop = Message.video(null);
+    this.run(async () => {
+      await Promise.allSettled([this.get(peerId, "udp")?.send(stop), this.transfers.get(peerId)?.send(stop)]);
+    });
+  }
+
+  // ===== 연결 맺기 =====
+
+  /** 내가 먼저 거는 쪽으로 연결 한 건을 맺는다 */
+  private async open(peerId: string, type: ConnectionType): Promise<void> {
+    const relay = this.newRelay(peerId, type, newId(), true);
+    this.log(`[${this.tag(peerId)}] ${type} 연결 시도`);
+    if (type === "tcp") this.setView(peerId, { state: "connecting", reason: undefined });
+    await this.establish(peerId, type, relay, true);
+  }
+
+  /** 상대가 보낸 offer/answer를 알맞은 중계에 넘긴다 */
+  private async handleSignal(message: RelayMessage): Promise<void> {
+    const key = relayKey(message.from, message.connection);
+    const current = this.relays.get(key);
+    if (message.type === "answer") {
+      if (current?.isCaller && current.sid === message.sid) {
+        this.log(`[${this.tag(message.from)}] ${message.connection} answer 수신`);
+        current.deliver(message);
+      }
+      return;
+    }
+    // 양쪽이 동시에 누른 경우: id가 작은 쪽의 offer만 살린다
+    if (current?.isCaller && !current.answered && this.me.id < message.from) {
+      this.log(`동시 연결 시도: 내 ${message.connection} offer를 유지`);
+      return;
+    }
+    const relay = this.newRelay(message.from, message.connection, message.sid, false);
+    relay.deliver(message);
+    this.log(`[${this.tag(message.from)}] ${message.connection} offer 수신 → answer 생성`);
+    if (message.connection === "tcp") this.setView(message.from, { state: "connecting", reason: undefined });
+    await this.establish(message.from, message.connection, relay, false);
+  }
+
+  /** 펀칭을 끝내 연결을 보관한다. 실패는 화면 상태에 남기고, 성공했는지만 돌려준다. */
+  private async establish(peerId: string, type: ConnectionType, relay: SupabaseRelay, isCaller: boolean): Promise<boolean> {
+    const key = relayKey(peerId, type);
+    const superseded = (): boolean => this.relays.get(key) !== relay;
+    try {
+      switch (type) {
+        case "tcp": {
+          const conn = await ConnectionFactory.creators.tcp(relay, isCaller);
+          if (superseded()) {
+            conn.close();
+            return false;
+          }
+          this.attachTcp(peerId, conn, isCaller);
+          return true;
         }
-      }, CONNECT_TIMEOUT_MS),
-      conn: mode === "local" ? new LocalConnection(opts) : new PunchConnection(opts),
-    };
-    this.sessions.set(peerId, s);
-    return s;
+        case "udp": {
+          const conn = await ConnectionFactory.creators.udp(relay, isCaller);
+          if (superseded()) {
+            conn.close();
+            return false;
+          }
+          this.attachUdp(peerId, conn);
+          return true;
+        }
+        default: {
+          // 새 연결 종류를 추가하고 여기서 빠뜨리면 컴파일 에러가 난다
+          const unreachable: never = type;
+          throw new Error(`알 수 없는 연결 종류: ${String(unreachable)}`);
+        }
+      }
+    } catch (e) {
+      if (superseded()) return false; // 새 시도로 바뀌어 중단된 것이므로 알리지 않는다
+      const reason = errorMessage(e);
+      this.log(`[${this.tag(peerId)}] ${type} 연결 실패: ${reason}`);
+      if (type === "tcp") this.setView(peerId, { state: "failed", reason });
+      else this.setView(peerId, { screenNote: `영상 연결 실패: ${reason}` });
+      return false;
+    } finally {
+      if (!superseded()) this.relays.delete(key);
+      relay.close();
+    }
   }
 
-  private endSession(peerId: string): void {
-    const s = this.sessions.get(peerId);
-    if (!s) return;
-    clearTimeout(s.timer);
-    this.sessions.delete(peerId); // 먼저 지워서 close 이후 이벤트를 무시한다
-    s.conn.close();
+  private attachTcp(peerId: string, conn: TcpConnection, isCaller: boolean): void {
+    this.dropConn(peerId, "tcp");
+    this.setConn(peerId, "tcp", conn);
+    const transfer = new MessageTransfer(conn);
+    transfer.handle((m) => this.onMessage(peerId, m));
+    this.transfers.set(peerId, transfer);
+    this.log(`[${this.tag(peerId)}] tcp 연결됨`);
+    this.setView(peerId, { state: "connected", reason: undefined });
+    if (isCaller) this.ping(peerId);
   }
 
-  private onConnectionEvent(peerId: string, e: ConnectionEvent): void {
-    const s = this.sessions.get(peerId);
-    if (!s) return;
-    const v = s.view;
-    switch (e.type) {
-      case "rtt":
-        v.rtt = e.rtt;
+  private attachUdp(peerId: string, conn: UdpConnection): void {
+    this.dropConn(peerId, "udp");
+    this.setConn(peerId, "udp", conn);
+    conn.handle((m) => {
+      if (m.type === "video") this.setView(peerId, { remoteScreen: m.data instanceof MediaStream ? m.data : null });
+    });
+    this.log(`[${this.tag(peerId)}] udp(영상) 연결됨`);
+  }
+
+  /** 영상 연결이 있으면 그것을, 없으면 새로 맺어서 돌려준다 */
+  private async ensureUdp(peerId: string): Promise<UdpConnection> {
+    const current = this.get(peerId, "udp");
+    if (current?.isArrive()) return current;
+    const key = relayKey(peerId, "udp");
+    let pending = this.opening.get(key);
+    if (!pending) {
+      pending = this.open(peerId, "udp").finally(() => this.opening.delete(key));
+      this.opening.set(key, pending);
+    }
+    await pending;
+    const conn = this.get(peerId, "udp");
+    if (!conn) throw new Error("영상 연결 실패");
+    return conn;
+  }
+
+  private newRelay(peerId: string, type: ConnectionType, sid: string, isCaller: boolean): SupabaseRelay {
+    if (!this.channel) throw new Error("로비에 접속되지 않음");
+    const key = relayKey(peerId, type);
+    this.relays.get(key)?.close(); // 같은 종류로 진행 중이던 시도는 중단한다
+    const relay = new SupabaseRelay(this.channel, this.me.id, peerId, type, sid, isCaller);
+    this.relays.set(key, relay);
+    return relay;
+  }
+
+  // ===== 연결 보관 =====
+
+  private setConn<K extends ConnectionType>(peerId: string, type: K, conn: ConnectionTypes[K]): void {
+    const entry: Partial<ConnectionTypes> = this.conns.get(peerId) ?? {};
+    entry[type] = conn;
+    this.conns.set(peerId, entry);
+  }
+
+  private dropConn(peerId: string, type: ConnectionType): void {
+    const entry = this.conns.get(peerId);
+    const conn = entry?.[type];
+    if (!entry || !conn) return;
+    delete entry[type];
+    conn.close();
+    if (type === "tcp") {
+      this.transfers.get(peerId)?.dispose();
+      this.transfers.delete(peerId);
+    }
+    if (!entry.tcp && !entry.udp) this.conns.delete(peerId);
+  }
+
+  /** 열려 있는 연결이 살아 있는지 주기적으로 확인한다. 끊겼으면 정리하고 화면에 알린다. */
+  private check(): void {
+    for (const [peerId, entry] of [...this.conns]) {
+      for (const type of CONNECTION_TYPES) {
+        const conn = entry[type];
+        if (!conn) continue;
+        const key = relayKey(peerId, type);
+        if (conn.isArrive()) {
+          this.misses.delete(key);
+          continue;
+        }
+        const missed = (this.misses.get(key) ?? 0) + 1;
+        if (missed < WATCH_MISSES) {
+          this.misses.set(key, missed);
+          continue;
+        }
+        this.misses.delete(key);
+        this.dropConn(peerId, type);
+        this.log(`[${this.tag(peerId)}] ${type} 연결 끊김`);
+        if (type === "tcp") this.setView(peerId, { state: "closed", remoteScreen: null });
+        if (type === "udp") {
+          this.setView(peerId, { remoteScreen: null });
+          this.stopScreenShare(peerId);
+        }
+      }
+    }
+  }
+
+  // ===== 받은 메시지 =====
+
+  private onMessage(peerId: string, message: Message): void {
+    switch (message.type) {
+      case "ping": {
+        const t = message.data;
+        const transfer = this.transfers.get(peerId);
+        if (typeof t === "number" && transfer) this.run(() => transfer.send(Message.pong(t)));
         break;
-      case "ice-connected":
-        if (v.state === "disconnected") v.state = "connected";
+      }
+      case "pong": {
+        if (typeof message.data !== "number") break;
+        const rtt = performance.now() - message.data;
+        this.log(`[${this.tag(peerId)}] pong 수신 (왕복 ${rtt.toFixed(1)}ms)`);
+        this.setView(peerId, { rtt });
         break;
-      case "punching":
-        if (v.state !== "connected") v.state = "punching";
-        break;
-      case "disconnected":
-        if (v.state === "connected") v.state = "disconnected";
-        else this.setFailed(v, "상대에게 닿지 않음");
-        break;
-      case "closed":
-        if (v.state === "connected") v.state = "closed";
-        break;
-      case "connected":
-        v.state = "connected";
-        v.pair = e.pair;
-        v.maxFileSize = s.conn.maxFileSize();
-        break;
+      }
       case "file":
-        this.files = [
-          ...this.files,
-          {
-            id: newId(),
-            from: peerId,
-            fromName: this.tag(peerId),
-            name: e.name,
-            mime: e.mime,
-            size: e.data.size,
-            url: URL.createObjectURL(e.data),
-          },
-        ];
+        if (message.data instanceof ArrayBuffer) this.receiveFile(peerId, message, message.data);
         break;
-      case "remote-screen":
-        v.remoteScreen = e.stream;
+      case "text":
+        if (typeof message.data === "string") this.log(`[${this.tag(peerId)}] 메시지: ${message.data.slice(0, 200)}`);
         break;
-      case "screen-stopped":
-        v.sharing = false;
-        break;
-      case "failed":
-        this.setFailed(v, e.reason);
+      case "video":
+        // 상대가 화면 공유를 멈췄다고 tcp로 알려 온 경우
+        this.setView(peerId, { remoteScreen: null });
         break;
     }
-    if (v.state === "failed" || v.state === "closed") {
-      v.sharing = false;
-      v.remoteScreen = null;
-    }
-    this.afterUpdate(s);
   }
 
-  private update(peerId: string, state: SessionState, extra: Partial<SessionView> = {}): void {
-    const s = this.sessions.get(peerId);
-    if (!s) return;
-    Object.assign(s.view, extra, { state });
-    this.afterUpdate(s);
-  }
-
-  /** 세션이 그사이 바뀌지 않았을 때만 갱신한다 (다시 시도로 새 세션이 생긴 경우 무시) */
-  private updateIfCurrent(peerId: string, s: Session, extra: Partial<SessionView>): void {
-    if (this.sessions.get(peerId) !== s) return;
-    Object.assign(s.view, extra);
-    this.emit();
-  }
-
-  private setFailed(v: SessionView, reason: string): void {
-    v.state = "failed";
-    v.reason = reason;
-  }
-
-  private afterUpdate(s: Session): void {
-    if (s.view.state === "connected" || s.view.state === "failed") clearTimeout(s.timer);
+  private receiveFile(peerId: string, message: Message, data: ArrayBuffer): void {
+    // 받은 내용은 형식을 application/octet-stream으로 고정한다.
+    // 상대가 html 등으로 속여 보내도 이 페이지 주소(blob:)에서 실행되지 않고 다운로드만 된다.
+    const blob = new Blob([data], { type: "application/octet-stream" });
+    const name = message.name ?? "이름 없음";
+    this.log(`[${this.tag(peerId)}] 파일 받음: ${name} (${formatBytes(data.byteLength)})`);
+    this.files = [
+      ...this.files,
+      {
+        id: newId(),
+        from: peerId,
+        fromName: this.tag(peerId),
+        name,
+        mime: message.mime ?? "",
+        size: data.byteLength,
+        url: URL.createObjectURL(blob),
+      },
+    ];
     this.emit();
   }
 
@@ -424,12 +528,14 @@ export class PeerManager {
     void this.channel?.track({ id: this.me.id, name: this.me.name, device: this.me.device, ip: this.me.ip });
   }
 
-  private async send(msg: Omit<Signal, "from">): Promise<void> {
-    if (!this.channel) throw new Error("로비에 접속되지 않음");
-    await this.channel.send({ type: "broadcast", event: "signal", payload: { ...msg, from: this.me.id } });
-  }
-
   // ===== 공통 =====
+
+  private setView(peerId: string, patch: Partial<PeerView>): void {
+    const view: PeerView = this.views.get(peerId) ?? { state: "connecting" };
+    Object.assign(view, patch);
+    this.views.set(peerId, view);
+    this.emit();
+  }
 
   private tag(peerId: string): string {
     return this.peers.get(peerId)?.name ?? peerId;
@@ -442,7 +548,7 @@ export class PeerManager {
   }
 
   private run(fn: () => Promise<void>): void {
-    fn().catch((e) => this.log(`오류: ${errorMessage(e)}`));
+    fn().catch((e: unknown) => this.log(`오류: ${errorMessage(e)}`));
   }
 
   private emit(): void {
@@ -451,21 +557,28 @@ export class PeerManager {
   }
 
   private buildSnapshot(): Snapshot {
-    const sessions: Record<string, SessionView> = {};
-    for (const [id, s] of this.sessions) sessions[id] = { ...s.view };
+    const views: Record<string, PeerView> = {};
+    for (const [id, v] of this.views) views[id] = { ...v };
     return {
       me: { ...this.me },
       lobby: this.lobby,
       ipProbed: this.ipProbed,
       peers: [...this.peers.values()],
-      sessions,
+      views,
       files: this.files,
       logs: this.logs,
     };
   }
 }
 
-const MODE_TEXT: Record<ConnectionMode, string> = { local: "같은 네트워크 방식", punch: "공인 주소 방식" };
+const relayKey = (peerId: string, type: ConnectionType): string => `${peerId}:${type}`;
+
+function stopStream(stream: MediaStream): void {
+  for (const t of stream.getTracks()) {
+    t.onended = null;
+    t.stop();
+  }
+}
 
 // ===== 상대가 보낸 값 검사 (로비는 누구나 쓸 수 있으므로 형태를 확인한다) =====
 
@@ -479,17 +592,6 @@ function toPeerInfo(key: string, meta: Record<string, unknown>): PeerInfo | null
     device: str(meta.device, 40) ?? "",
     ip: str(meta.ip, 64),
   };
-}
-
-function toSignal(p: unknown): Signal | null {
-  if (!p || typeof p !== "object") return null;
-  const o = p as Record<string, unknown>;
-  const from = str(o.from, 64);
-  const to = str(o.to, 64);
-  const sid = str(o.sid, 64);
-  const sdp = str(o.sdp, 60000);
-  if (!from || !to || !sid || !sdp || (o.kind !== "offer" && o.kind !== "answer")) return null;
-  return { from, to, sid, sdp, kind: o.kind, local: o.local === true };
 }
 
 function errorMessage(e: unknown): string {

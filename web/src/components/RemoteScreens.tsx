@@ -4,7 +4,7 @@ import type { Snapshot } from "../lib/peer-manager";
 /** 상대가 공유 중인 화면. 공유 중인 상대가 없으면 아무것도 그리지 않는다. */
 export function RemoteScreens({ snapshot }: { snapshot: Snapshot }) {
   const screens = snapshot.peers.flatMap((p) => {
-    const stream = snapshot.sessions[p.id]?.remoteScreen;
+    const stream = snapshot.views[p.id]?.remoteScreen;
     return stream ? [{ id: p.id, name: p.name, stream }] : [];
   });
   if (screens.length === 0) return null;

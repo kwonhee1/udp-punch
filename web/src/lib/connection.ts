@@ -1,45 +1,34 @@
-// 상대 한 명과의 연결이 지켜야 할 약속.
-// 구현체: PunchConnection (공인 주소, 홀 펀칭) / LocalConnection (같은 네트워크, 내부 주소)
-// PeerManager는 어느 구현체인지 몰라도 이 인터페이스로만 다룬다.
+// 상대 한 명과의 연결이 지켜야 할 약속. 어떤 방식(DataChannel, 영상 등)인지는 구현체가 정한다.
 
-export type ConnectionEvent =
-  | { type: "punching" }
-  | { type: "ice-connected" }
-  | { type: "disconnected" }
-  | { type: "failed"; reason: string }
-  | { type: "connected"; pair: string | null }
-  | { type: "closed" }
-  | { type: "rtt"; rtt: number }
-  /** 상대가 보낸 파일을 다 받음. data는 파일 내용 */
-  | { type: "file"; name: string; mime: string; data: Blob }
-  /** 상대 화면이 시작(stream)되거나 끝남(null) */
-  | { type: "remote-screen"; stream: MediaStream | null }
-  /** 내 화면 공유가 끝남 (브라우저의 "공유 중지"를 눌렀을 때 포함) */
-  | { type: "screen-stopped" };
+import type { Message } from "./message";
 
-export interface ConnectionOptions {
-  isCaller: boolean;
-  iceServers?: RTCIceServer[];
-  log: (msg: string) => void;
-  onEvent: (e: ConnectionEvent) => void;
-}
-
-export interface Connection {
-  /** 거는 쪽: 상대에게 보낼 offer SDP */
-  createOffer(): Promise<string>;
-  /** 받는 쪽: offer를 받아 상대에게 보낼 answer SDP */
-  createAnswer(offerSdp: string): Promise<string>;
-  /** 거는 쪽: 상대의 answer 적용 */
-  acceptAnswer(answerSdp: string): Promise<void>;
-  /** 연결된 뒤 왕복 시간 측정 */
-  ping(): void;
-  /** 파일 하나를 메시지 하나로 보낸다. 최대 크기보다 크거나 연결 전이면 예외 */
-  sendFile(file: File): Promise<void>;
-  /** 한 번에 보낼 수 있는 최대 파일 크기 (바이트). 연결 전이면 null */
-  maxFileSize(): number | null;
-  /** 내 화면 공유 시작. 사용자 클릭 직후 호출해야 한다. 연결 전이거나 사용자가 취소하면 예외 */
-  startScreenShare(): Promise<void>;
-  /** 내 화면 공유 중지 */
-  stopScreenShare(): void;
+export interface Connection<T extends Message> {
+  /** 메시지 하나를 보낸다. 보낼 수 없으면(버퍼가 가득 찬 동안) 여유가 생길 때까지 기다린다. 연결이 끊겼으면 예외 */
+  send(message: T): Promise<void>;
+  /** 받은 메시지를 처리할 함수를 등록한다. 등록 전에 도착한 메시지는 등록할 때 한꺼번에 넘긴다. */
+  handle(handler: (message: T) => void): void;
+  /** 살아 있는지 */
+  isArrive(): boolean;
+  /** 연결을 닫고 리소스를 정리한다 */
   close(): void;
 }
+
+/** 순서와 전달이 보장되는 연결 (DataChannel) */
+export interface TcpConnection extends Connection<Message> {}
+
+/** 순서와 전달을 보장하지 않는 실시간 연결 (영상) */
+export interface UdpConnection extends Connection<Message> {}
+
+/** 연결 종류별 인터페이스. 새 종류는 여기에 한 줄을 추가한다. */
+export interface ConnectionTypes {
+  tcp: TcpConnection;
+  udp: UdpConnection;
+}
+
+export type ConnectionType = keyof ConnectionTypes;
+
+/** 종류가 빠지면 컴파일 에러가 난다 */
+const TYPE_FLAGS: Record<ConnectionType, true> = { tcp: true, udp: true };
+
+/** 런타임에서 쓰는 종류 목록 (상대가 보낸 값 검사용) */
+export const CONNECTION_TYPES: readonly ConnectionType[] = Object.keys(TYPE_FLAGS) as ConnectionType[];

@@ -1,51 +1,38 @@
 # connection.ts
 
 ## Connection (Interface)
-상대 한 명과의 연결이 지켜야 할 약속이다.
+상대 한 명과의 연결이 지켜야 할 약속이다. 어떤 방식(DataChannel, 영상 등)인지는 구현체가 정한다.
 PeerManager는 구현체를 모르고 이 인터페이스로만 연결을 다룬다.
-구현체: PunchConnection, LocalConnection
+구현체: DataPunchConnection, VideoPunchConnection
 
 ```ts
-createOffer(): Promise<string>
+send(message: T): Promise<void> // throws 연결되지 않음 | 연결이 끊김
 ```
-- 거는 쪽이 상대에게 보낼 offer SDP 생성
+- 메시지 하나를 보낸다. 보내는 쪽 버퍼가 차 있으면 여유가 생길 때까지 기다린다.
 
 ```ts
-createAnswer(offerSdp: string): Promise<string>
+handle(handler: (message: T) => void): void
 ```
-- 받는 쪽이 offer를 받아 보낼 answer SDP 생성
+- 받은 메시지를 처리할 함수를 등록한다. 등록하기 전에 도착한 메시지는 등록할 때 한꺼번에 넘긴다.
 
 ```ts
-acceptAnswer(answerSdp: string): Promise<void>
+isArrive(): boolean
 ```
-- 거는 쪽이 상대의 answer 적용
-
-```ts
-ping(): void
-```
-- 왕복 시간 측정 요청 (결과는 `rtt` 이벤트로 전달)
-
-```ts
-sendFile(file: File): Promise<void> // throws 최대 크기 초과 | 연결 전
-```
-- 파일 하나를 메시지 하나로 전송
-
-```ts
-maxFileSize(): number | null
-```
-- 한 번에 보낼 수 있는 최대 파일 크기(바이트), 연결 전이면 null
-
-```ts
-startScreenShare(): Promise<void> // throws 연결되지 않음 | 연결이 끊김 | 사용자 취소
-```
-- 내 화면 공유 시작 (사용자 클릭 직후 호출해야 함, 연결 전이거나 사용자가 취소하면 예외)
-
-```ts
-stopScreenShare(): void
-```
-- 내 화면 공유 중지
+- 연결이 살아 있는지 알려 준다.
 
 ```ts
 close(): void
 ```
-- 연결 종료
+- 연결을 닫고 리소스를 정리한다.
+
+## TcpConnection (Interface)
+순서와 전달이 보장되는 연결이다 (DataChannel). Connection의 함수를 그대로 쓴다.
+구현체: DataPunchConnection
+
+## UdpConnection (Interface)
+순서와 전달을 보장하지 않는 실시간 연결이다 (영상). Connection의 함수를 그대로 쓴다.
+구현체: VideoPunchConnection
+
+## ConnectionTypes (Interface)
+연결 종류별 인터페이스를 모아 둔 것이다 (`tcp`, `udp`). 새 종류는 여기에 한 줄을 추가한다.
+ConnectionType은 이 인터페이스의 키(`"tcp" | "udp"`)이고, CONNECTION_TYPES는 런타임에서 쓰는 종류 목록이다.
