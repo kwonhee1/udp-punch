@@ -99,7 +99,7 @@ function TextForm({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
 }
 
 function StatusLine({ view, sameNetwork }: { view: PeerView; sameNetwork: boolean }) {
-  const [text, cls] = STATE_TEXT[view.state];
+  const [text, cls] = view.state === "connected" && view.unstable ? (["연결 불안정 (복구를 기다리는 중)", "warn"] as const) : STATE_TEXT[view.state];
   let line = text;
   if (view.state === "connected" && view.rtt != null) line += ` · 왕복 ${view.rtt.toFixed(1)}ms`;
   if (view.state === "failed" && view.reason) line += ` (${view.reason})`;

@@ -8,6 +8,7 @@ PeerManager.start()
 ### PeerManager
 로비(접속 기기 목록)와 상대별 연결을 관리한다.
 상대를 누르면 중계로 SDP를 주고받아 펀칭을 끝낸 연결을 만들고, 상대별로 보관하며 주기적으로 살아 있는지 확인한다.
+일시적으로 끊긴(disconnected) 연결은 30초 동안 복구를 기다리고, 그 뒤에도 안 돌아오면 끊긴 것으로 정리한다.
 상대 공인 IP가 같으면 같은 네트워크 방식(LocalConnection), 다르면 공인 주소 방식(UdpPunchConnection)으로 연결한다.
 화면에는 subscribe / getSnapshot으로 상태만 넘기고, 파일 보내기와 화면 공유 요청도 여기서 받는다.
 

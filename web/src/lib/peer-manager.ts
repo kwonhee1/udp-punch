@@ -20,8 +20,11 @@ const LOBBY_TOPIC = "lobby";
 const MAX_LOGS = 1500;
 /** 연결이 살아 있는지 확인하는 간격 */
 const WATCH_INTERVAL_MS = 1000;
-/** 이 횟수만큼 연달아 살아 있지 않으면 연결이 끊긴 것으로 본다 */
-const WATCH_MISSES = 3;
+/**
+ * 연결이 disconnected 등으로 바뀌어도 이 시간 안에 다시 connected가 되면 그대로 쓴다.
+ * disconnected는 일시적일 수 있다(모바일 데이터 등). 이 시간이 지나거나 failed, closed가 되면 끊긴 것으로 본다.
+ */
+const DISCONNECT_GRACE_MS = 30_000;
 /** 화면 공유를 멈췄다는 알림 (tcp로 보내는 Message.notice) */
 const SCREEN_OFF = "screen:off";
 
@@ -51,6 +54,8 @@ export interface PeerView {
   /** 이 상대와 tcp 연결을 맺을 때 쓴 방식 */
   mode?: ConnectionMode;
   reason?: string;
+  /** 연결이 일시적으로 끊겨 복구를 기다리는 중 */
+  unstable?: boolean;
   /** 마지막 ping의 왕복 시간 (ms) */
   rtt?: number;
   /** 마지막 파일 보내기 결과 */
@@ -117,7 +122,8 @@ export class PeerManager {
   private readonly views = new Map<string, PeerView>();
   /** 내가 상대에게 보내는 중인 화면 */
   private readonly shares = new Map<string, MediaStream>();
-  private readonly misses = new Map<string, number>();
+  /** 연결이 connected가 아니게 된 시각 (복구를 기다리는 중인 연결). 키는 `상대 id:종류` */
+  private readonly unstableSince = new Map<string, number>();
   private readonly listeners = new Set<() => void>();
   private files: ReceivedFile[] = [];
   private messages: ChatMessage[] = [];
@@ -238,7 +244,7 @@ export class PeerManager {
     }
     this.conns.clear();
     this.transfers.clear();
-    this.misses.clear();
+    this.unstableSince.clear();
     this.views.clear();
     for (const f of this.files) URL.revokeObjectURL(f.url);
     this.files = [];
@@ -460,7 +466,7 @@ export class PeerManager {
     transfer.handle((m) => this.onMessage(peerId, m));
     this.transfers.set(peerId, transfer);
     this.log(`[${this.tag(peerId)}] tcp 연결됨`);
-    this.setView(peerId, { state: "connected", reason: undefined });
+    this.setView(peerId, { state: "connected", reason: undefined, unstable: false });
     if (isCaller) this.ping(peerId);
   }
 
@@ -513,6 +519,7 @@ export class PeerManager {
     const conn = entry?.[type];
     if (!entry || !conn) return;
     delete entry[type];
+    this.unstableSince.delete(relayKey(peerId, type));
     conn.connection.close();
     if (type === "tcp") {
       this.transfers.get(peerId)?.dispose();
@@ -521,28 +528,39 @@ export class PeerManager {
     if (!entry.tcp && !entry.udp) this.conns.delete(peerId);
   }
 
-  /** 열려 있는 연결이 살아 있는지 주기적으로 확인한다. 끊겼으면 정리하고 화면에 알린다. */
+  /**
+   * 열려 있는 연결이 살아 있는지 주기적으로 확인한다. 끊겼으면 정리하고 화면에 알린다.
+   * connected가 아니게 되어도 failed, closed가 아니면 DISCONNECT_GRACE_MS 동안은 닫지 않고 복구를 기다린다.
+   */
   private check(): void {
+    const now = performance.now();
     for (const [peerId, entry] of [...this.conns]) {
       for (const type of CONNECTION_TYPES) {
         const conn = entry[type];
         if (!conn) continue;
         const key = relayKey(peerId, type);
-        if (conn.connection.isArrive()) {
-          this.misses.delete(key);
+        const { pc } = conn.connection;
+        const states = `연결 ${pc.connectionState}, ICE ${pc.iceConnectionState}`;
+        if (pc.connectionState === "connected") {
+          if (this.unstableSince.delete(key)) {
+            this.log(`[${this.tag(peerId)}] ${type} 연결 복구`);
+            if (type === "tcp") this.setView(peerId, { unstable: false });
+          }
           continue;
         }
-        const missed = (this.misses.get(key) ?? 0) + 1;
-        if (missed < WATCH_MISSES) {
-          this.misses.set(key, missed);
-          continue;
+        if (pc.connectionState !== "failed" && pc.connectionState !== "closed") {
+          const since = this.unstableSince.get(key);
+          if (since === undefined) {
+            this.unstableSince.set(key, now);
+            this.log(`[${this.tag(peerId)}] ${type} 연결 불안정 (${states}) → 복구를 기다림`);
+            if (type === "tcp") this.setView(peerId, { unstable: true });
+            continue;
+          }
+          if (now - since < DISCONNECT_GRACE_MS) continue;
         }
-        this.misses.delete(key);
-        // 닫기 전에 상태를 읽어 둔다 (닫은 뒤에는 모두 closed가 된다)
-        const states = `연결 ${conn.connection.pc.connectionState}, ICE ${conn.connection.pc.iceConnectionState}`;
         this.dropConn(peerId, type);
         this.log(`[${this.tag(peerId)}] ${type} 연결 끊김 (${states})`);
-        if (type === "tcp") this.setView(peerId, { state: "closed", remoteScreen: null });
+        if (type === "tcp") this.setView(peerId, { state: "closed", unstable: false, remoteScreen: null });
         if (type === "udp") {
           this.setView(peerId, { remoteScreen: null });
           this.stopScreenShare(peerId);
