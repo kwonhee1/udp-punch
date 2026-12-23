@@ -4,7 +4,7 @@
 // React에 의존하지 않는다. subscribe / getSnapshot으로 화면에 상태를 넘긴다.
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
-import { CONNECTION_TYPES, type ConnectionType, type ConnectionTypes } from "./connection";
+import { CONNECTION_TYPES, type ConnectionType, type ConnectionTypes, type Handshake } from "./connection";
 import { ConnectionFactory } from "./connection-factory";
 import type { DataPunchConnection } from "./data-punch-connection";
 import type { VideoPunchConnection } from "./video-punch-connection";
@@ -13,7 +13,7 @@ import { deviceLabel, newId, randomName } from "./identity";
 import { probePublicIp } from "./ice";
 import { Message } from "./message";
 import { MessageTransfer } from "./message-transfer";
-import { toRelayMessage, type RelayMessage } from "./relay";
+import { toRelayMessage, type RelayMessage, type Route } from "./relay";
 import { SIGNAL_EVENT, SupabaseRelay } from "./supabase-relay";
 
 const LOBBY_TOPIC = "lobby";
@@ -24,6 +24,14 @@ const WATCH_INTERVAL_MS = 1000;
 const WATCH_MISSES = 3;
 /** 화면 공유를 멈췄다는 알림 (tcp로 보내는 Message.notice) */
 const SCREEN_OFF = "screen:off";
+
+/** 연결을 맺는 중인 시도 한 건. 같은 상대와 같은 종류에서는 하나만 진행한다. */
+interface Attempt {
+  route: Route;
+  isCaller: boolean;
+  /** 거는 쪽이 answer를 받았는지. 동시에 연결을 눌렀을 때 누구의 offer를 살릴지 정하는 데 쓴다. */
+  answered: boolean;
+}
 
 export interface PeerInfo {
   id: string;
@@ -101,8 +109,10 @@ export class PeerManager {
   private readonly conns = new Map<string, Partial<ConnectionTypes>>();
   /** 상대 id → tcp 연결 위에서 큰 메시지를 나누고 합치는 객체 */
   private readonly transfers = new Map<string, MessageTransfer>();
-  /** 연결을 맺는 중인 중계. 키는 `상대 id:종류` */
-  private readonly relays = new Map<string, SupabaseRelay>();
+  /** 연결을 맺는 중인 시도. 키는 `상대 id:종류` */
+  private readonly attempts = new Map<string, Attempt>();
+  /** 로비에 접속하면 하나 만들어 모든 연결이 함께 쓴다 */
+  private relay: SupabaseRelay | null = null;
   private readonly opening = new Map<string, Promise<void>>();
   private readonly views = new Map<string, PeerView>();
   /** 내가 상대에게 보내는 중인 화면 */
@@ -159,6 +169,7 @@ export class PeerManager {
     });
     this.db = db;
     this.channel = channel;
+    this.relay = new SupabaseRelay(channel, this.me.id);
 
     channel.on("presence", { event: "sync" }, () => {
       if (!alive()) return;
@@ -216,8 +227,9 @@ export class PeerManager {
   private close(): void {
     if (this.watchdog) clearInterval(this.watchdog);
     this.watchdog = null;
-    for (const relay of this.relays.values()) relay.close();
-    this.relays.clear();
+    this.relay?.close();
+    this.relay = null;
+    this.attempts.clear();
     this.opening.clear();
     for (const stream of this.shares.values()) stopStream(stream);
     this.shares.clear();
@@ -362,20 +374,21 @@ export class PeerManager {
     const peer = this.peers.get(peerId);
     // 연결 방식은 거는 쪽만 정한다: 상대 공인 IP가 내 공인 IP와 같으면 같은 네트워크 방식
     const local = peer ? this.isSameNetwork(peer) : false;
-    const relay = this.newRelay(peerId, type, newId(), true);
+    const attempt = this.newAttempt(peerId, type, newId(), true);
     this.log(`[${this.tag(peerId)}] ${type} 연결 시도 (${MODE_TEXT[local ? "local" : "punch"]})`);
     if (type === "tcp") this.setView(peerId, { state: "connecting", reason: undefined, mode: local ? "local" : "punch" });
-    await this.establish(peerId, type, relay, true, local);
+    await this.establish(peerId, type, attempt, local);
   }
 
   /** 상대가 보낸 offer/answer를 알맞은 중계에 넘긴다 */
   private async handleSignal(message: RelayMessage): Promise<void> {
     const key = relayKey(message.from, message.connection);
-    const current = this.relays.get(key);
+    const current = this.attempts.get(key);
     if (message.type === "answer") {
-      if (current?.isCaller && current.sid === message.sid) {
+      if (current?.isCaller && current.route.sid === message.sid) {
         this.log(`[${this.tag(message.from)}] ${message.connection} answer 수신`);
-        current.deliver(message);
+        current.answered = true;
+        this.relay?.deliver(message);
       }
       return;
     }
@@ -384,34 +397,36 @@ export class PeerManager {
       this.log(`동시 연결 시도: 내 ${message.connection} offer를 유지`);
       return;
     }
-    const relay = this.newRelay(message.from, message.connection, message.sid, false);
-    relay.deliver(message);
+    const attempt = this.newAttempt(message.from, message.connection, message.sid, false);
     // 받는 쪽은 판단하지 않고 거는 쪽이 offer에 실어 보낸 방식을 따른다
     const local = message.local === true;
     this.log(`[${this.tag(message.from)}] ${message.connection} offer 수신 (${MODE_TEXT[local ? "local" : "punch"]}) → answer 생성`);
     if (message.connection === "tcp") {
       this.setView(message.from, { state: "connecting", reason: undefined, mode: local ? "local" : "punch" });
     }
-    await this.establish(message.from, message.connection, relay, false, local);
+    // 받은 offer는 쌓아 두지 않고 연결을 맺는 쪽으로 바로 넘긴다
+    await this.establish(message.from, message.connection, attempt, local, message.sdp);
   }
 
   /** 펀칭을 끝내 연결을 보관한다. 실패는 화면 상태에 남기고, 성공했는지만 돌려준다. */
-  private async establish(peerId: string, type: ConnectionType, relay: SupabaseRelay, isCaller: boolean, local: boolean): Promise<boolean> {
+  private async establish(peerId: string, type: ConnectionType, attempt: Attempt, local: boolean, offer?: string): Promise<boolean> {
     const key = relayKey(peerId, type);
-    const superseded = (): boolean => this.relays.get(key) !== relay;
+    const superseded = (): boolean => this.attempts.get(key) !== attempt;
     try {
+      if (!this.relay) throw new Error("로비에 접속되지 않음");
+      const handshake: Handshake = { relay: this.relay, route: attempt.route, isCaller: attempt.isCaller, offer };
       switch (type) {
         case "tcp": {
-          const conn = await ConnectionFactory.creators.tcp(relay, isCaller, local, this.connLog(peerId, type));
+          const conn = await ConnectionFactory.creators.tcp(handshake, local, this.connLog(peerId, type));
           if (superseded()) {
             conn.connection.close();
             return false;
           }
-          this.attachTcp(peerId, conn, isCaller);
+          this.attachTcp(peerId, conn, attempt.isCaller);
           return true;
         }
         case "udp": {
-          const conn = await ConnectionFactory.creators.udp(relay, isCaller, local, this.connLog(peerId, type));
+          const conn = await ConnectionFactory.creators.udp(handshake, local, this.connLog(peerId, type));
           if (superseded()) {
             conn.connection.close();
             return false;
@@ -433,8 +448,8 @@ export class PeerManager {
       else this.setView(peerId, { screenNote: `영상 연결 실패: ${reason}` });
       return false;
     } finally {
-      if (!superseded()) this.relays.delete(key);
-      relay.close();
+      if (!superseded()) this.attempts.delete(key);
+      this.relay?.cancel(attempt.route);
     }
   }
 
@@ -475,13 +490,14 @@ export class PeerManager {
     return conn;
   }
 
-  private newRelay(peerId: string, type: ConnectionType, sid: string, isCaller: boolean): SupabaseRelay {
-    if (!this.channel) throw new Error("로비에 접속되지 않음");
+  private newAttempt(peerId: string, type: ConnectionType, sid: string, isCaller: boolean): Attempt {
+    if (!this.relay) throw new Error("로비에 접속되지 않음");
     const key = relayKey(peerId, type);
-    this.relays.get(key)?.close(); // 같은 종류로 진행 중이던 시도는 중단한다
-    const relay = new SupabaseRelay(this.channel, this.me.id, peerId, type, sid, isCaller);
-    this.relays.set(key, relay);
-    return relay;
+    const previous = this.attempts.get(key);
+    if (previous) this.relay.cancel(previous.route); // 같은 종류로 진행 중이던 시도는 중단한다
+    const attempt: Attempt = { route: { peer: peerId, connection: type, sid }, isCaller, answered: false };
+    this.attempts.set(key, attempt);
+    return attempt;
   }
 
   // ===== 연결 보관 =====

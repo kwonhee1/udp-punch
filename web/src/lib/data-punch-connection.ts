@@ -1,9 +1,8 @@
 // DataChannel로 Message를 주고받는 연결 (tcp). 순서와 전달이 보장된다.
 // 펀칭된 연결(WebRtcConnection)을 가지고 그 위에 DataChannel을 올린다. 연결의 살아 있음과 닫기는 connection이 맡는다.
 
-import type { WebRtcConnection } from "./connection";
+import type { Handshake, WebRtcConnection } from "./connection";
 import { Message } from "./message";
-import type { Relay } from "./relay";
 
 /** 보내는 쪽 버퍼가 이 값을 넘으면 비워질 때까지 기다린다 */
 const BUFFER_HIGH = 1024 * 1024;
@@ -28,11 +27,11 @@ export class DataPunchConnection {
   }
 
   /** 펀칭을 끝내고 DataChannel이 열린 연결을 돌려준다. 실패하면 connection을 닫고 예외를 던진다. */
-  static async punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection): Promise<DataPunchConnection> {
+  static async punch(handshake: Handshake, connection: WebRtcConnection): Promise<DataPunchConnection> {
     const data = new DataPunchConnection(connection);
     try {
-      if (isCaller) data.attach(connection.pc.createDataChannel("punch")); // offer를 만들기 전에 채널을 만든다
-      await connection.run(relay, isCaller);
+      if (handshake.isCaller) data.attach(connection.pc.createDataChannel("punch")); // offer를 만들기 전에 채널을 만든다
+      await connection.run(handshake);
       await data.waitOpen();
     } catch (e) {
       connection.close();

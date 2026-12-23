@@ -36,10 +36,17 @@ WebRtcConnection을 가지고 그 위에 영상 통로를 올려 화면을 주�
 
 ### Relay (Interface)
 연결을 맺기 전에 SDP를 상대에게 건네는 통로다. 펀칭이 끝나면 쓰지 않는다.
+PeerManager가 하나만 소유하고 모든 연결이 함께 쓴다. 어느 연결인지는 보낼 때와 기다릴 때 Route로 알려 준다.
+받은 메시지를 쌓아 두지 않는다. offer는 PeerManager가 연결을 맺을 때 바로 넘기고, answer는 거는 쪽 연결이 기다리는 자리(waitAnswer)로만 전달한다.
+
+### Route
+연결 한 건을 가리키는 값이다. 상대 id, 연결 종류, 연결 id(sid)를 가진다.
+
+### Handshake
+연결을 맺는 데 필요한 것을 묶은 값이다. 중계, Route, 내가 거는 쪽인지, (받는 쪽이면) 상대가 보낸 offer를 가진다.
 
 ### SupabaseRelay (implements Relay)
-Supabase Realtime 채널로 SDP를 주고받는다. 상대 한 명, 연결 한 건마다 하나씩 만든다.
-먼저 도착한 메시지는 받아 두었다가 receive가 불리면 돌려준다.
+Supabase Realtime 채널로 SDP를 보내고, 거는 쪽이 기다리는 answer를 전달한다. 로비를 열 때 하나만 만든다.
 
 ### RelayMessage
 중계로 오가는 메시지 한 건이다. 보낸 사람, 받는 사람, 연결 id(sid), 연결 종류, offer/answer 구분, SDP, 같은 네트워크 방식 여부(local)를 가진다.
@@ -79,7 +86,7 @@ classDiagram
     class WebRtcConnection {
         <<interface>>
         +pc: RTCPeerConnection
-        +run(relay: Relay, isCaller: boolean, afterRemote: function) Promise~void~
+        +run(handshake: Handshake, afterRemote: function) Promise~void~
     }
 
     class PunchBase {
@@ -92,14 +99,14 @@ classDiagram
 
     class DataPunchConnection {
         +connection: WebRtcConnection
-        +punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection)$ Promise~DataPunchConnection~
+        +punch(handshake: Handshake, connection: WebRtcConnection)$ Promise~DataPunchConnection~
         +send(message: Message) Promise~void~
         +handle(handler: function) void
     }
 
     class VideoPunchConnection {
         +connection: WebRtcConnection
-        +punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection)$ Promise~VideoPunchConnection~
+        +punch(handshake: Handshake, connection: WebRtcConnection)$ Promise~VideoPunchConnection~
         +publish(stream: MediaStream) Promise~void~
         +unpublish() Promise~void~
         +onStream(handler: function) void
@@ -111,13 +118,27 @@ classDiagram
 
     class Relay {
         <<interface>>
-        +send(message: RelayMessage) Promise~void~
-        +receive() Promise~RelayMessage~
+        +send(route: Route, message: RelayMessage) Promise~void~
+        +waitAnswer(route: Route) Promise~RelayMessage~
+        +cancel(route: Route) void
     }
 
     class SupabaseRelay {
-        +deliver(message: RelayMessage) void
+        +deliver(message: RelayMessage) boolean
         +close() void
+    }
+
+    class Route {
+        +peer: string
+        +connection: ConnectionType
+        +sid: string
+    }
+
+    class Handshake {
+        +relay: Relay
+        +route: Route
+        +isCaller: boolean
+        +offer: string | null
     }
 
     class RelayMessage {
@@ -159,10 +180,12 @@ classDiagram
     ConnectionFactory ..> LocalConnection : local=true
     PunchBase ..> Relay : SDP 교환
     Relay ..> RelayMessage : 주고받음
+    Handshake --> Relay : has
+    Handshake --> Route : has
     Relay <|.. SupabaseRelay : implements
     PeerManager --> DataPunchConnection : 상대별로 보관
     PeerManager --> VideoPunchConnection : 상대별로 보관
-    PeerManager ..> SupabaseRelay : creates
+    PeerManager --> SupabaseRelay : 1개 소유
     PeerManager --> MessageTransfer : 상대별로 보관
     MessageTransfer --> DataPunchConnection : has
     MessageTransfer ..> Message : 나누고 합침

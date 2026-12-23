@@ -1,9 +1,8 @@
 // UdpPunchConnection과 LocalConnection이 같이 쓰는 부분. offer/answer를 만들고, 중계로 SDP를 주고받고, 펀칭이 끝날 때까지 기다린다.
 // 두 클래스는 상대에게 보내는 ICE 후보를 거르는 규칙(local)만 다르다.
 
-import type { WebRtcConnection } from "./connection";
+import type { Handshake, WebRtcConnection } from "./connection";
 import { STUN_SERVERS, describePairs, describeSdpCandidates, describeTransport, filterCandidates, isHostCandidate, waitGathering } from "./ice";
-import type { Relay } from "./relay";
 
 /** 이 시간 안에 연결이 완료되지 않으면 실패로 끝낸다 */
 export const TIMEOUT_MS = 20_000;
@@ -31,16 +30,16 @@ export abstract class PunchBase implements WebRtcConnection {
     this.watchEvents();
   }
 
-  async run(relay: Relay, isCaller: boolean, afterRemote?: () => void): Promise<void> {
+  async run(handshake: Handshake, afterRemote?: () => void): Promise<void> {
     this.startedAt = performance.now();
-    this.note(`시작: ${isCaller ? "거는 쪽" : "받는 쪽"}, ${this.local ? "같은 네트워크 방식" : "공인 주소 방식"}`);
+    this.note(`시작: ${handshake.isCaller ? "거는 쪽" : "받는 쪽"}, ${this.local ? "같은 네트워크 방식" : "공인 주소 방식"}`);
     const timeout = new Promise<never>((_, reject) => {
       this.timer = setTimeout(() => reject(new Error("시간 초과")), TIMEOUT_MS);
     });
     // 시간 초과가 먼저 끝나 이 Promise가 처리되지 않아도 오류로 보고되지 않게 한다
     timeout.catch(() => undefined);
     try {
-      await Promise.race([this.exchange(relay, isCaller, afterRemote).then(() => this.connected()), timeout]);
+      await Promise.race([this.exchange(handshake, afterRemote).then(() => this.connected()), timeout]);
       this.note("연결 완료");
       await this.logSelectedPair();
     } catch (e) {
@@ -50,6 +49,7 @@ export abstract class PunchBase implements WebRtcConnection {
       throw e;
     } finally {
       this.clearTimer();
+      handshake.relay.cancel(handshake.route); // 아직 answer를 기다리는 중이었다면 끝낸다
     }
   }
 
@@ -63,22 +63,26 @@ export abstract class PunchBase implements WebRtcConnection {
     this.pc.close();
   }
 
-  private async exchange(relay: Relay, isCaller: boolean, afterRemote?: () => void): Promise<void> {
-    if (isCaller) {
+  private async exchange(handshake: Handshake, afterRemote?: () => void): Promise<void> {
+    const { relay, route } = handshake;
+    if (handshake.isCaller) {
+      // answer를 기다리는 자리를 offer를 보내기 전에 만들어 둔다 (보낸 직후 도착해도 놓치지 않게)
+      const waiting = relay.waitAnswer(route);
+      waiting.catch(() => undefined); // 보내기가 실패해 기다리지 않게 되어도 오류로 보고되지 않게 한다
       const offerSdp = await this.makeOffer();
       this.note(`offer 보냄 (보내는 후보: ${describeSdpCandidates(offerSdp)})`);
-      await relay.send({ type: "offer", sdp: offerSdp, local: this.local });
-      const answer = await relay.receive();
+      await relay.send(route, { type: "offer", sdp: offerSdp, local: this.local });
+      const answer = await waiting;
       if (answer.type !== "answer") throw new Error("answer가 아닌 메시지를 받음");
       this.note(`answer 받음 (상대 후보: ${describeSdpCandidates(answer.sdp)}) → 펀칭 시작`);
       await this.pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
     } else {
-      const offer = await relay.receive();
-      if (offer.type !== "offer") throw new Error("offer가 아닌 메시지를 받음");
-      this.note(`offer 받음 (상대 후보: ${describeSdpCandidates(offer.sdp)})`);
-      const answerSdp = await this.makeAnswer(offer.sdp, afterRemote);
+      const offerSdp = handshake.offer;
+      if (offerSdp === undefined) throw new Error("받은 offer가 없음");
+      this.note(`offer 받음 (상대 후보: ${describeSdpCandidates(offerSdp)})`);
+      const answerSdp = await this.makeAnswer(offerSdp, afterRemote);
       this.note(`answer 보냄 (보내는 후보: ${describeSdpCandidates(answerSdp)}) → 펀칭 시작`);
-      await relay.send({ type: "answer", sdp: answerSdp });
+      await relay.send(route, { type: "answer", sdp: answerSdp });
     }
   }
 

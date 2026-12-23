@@ -18,11 +18,25 @@ export interface RelayMessage {
   local?: boolean;
 }
 
+/** 연결 한 건을 가리키는 값. 중계는 하나만 있으므로, 보낼 때와 기다릴 때 어느 연결인지 이 값으로 알려 준다. */
+export interface Route {
+  /** 상대 id */
+  peer: string;
+  connection: ConnectionType;
+  /** 연결 한 건의 id. offer와 그 answer는 같은 sid를 가진다. */
+  sid: string;
+}
+
 export interface Relay {
-  /** 상대에게 offer 또는 answer를 보낸다. from, to, sid, connection은 중계가 채운다. */
-  send(message: Pick<RelayMessage, "type" | "sdp" | "local">): Promise<void>;
-  /** 상대가 보낸 다음 메시지를 기다린다. 이미 도착한 것이 있으면 바로 돌려준다. */
-  receive(): Promise<RelayMessage>;
+  /** 상대에게 offer 또는 answer를 보낸다. from, to, sid, connection은 route로 채운다. */
+  send(route: Route, message: Pick<RelayMessage, "type" | "sdp" | "local">): Promise<void>;
+  /**
+   * 내가 보낸 offer에 대한 answer를 기다린다 (거는 쪽). answer가 보낸 직후에 도착해도 놓치지 않도록 offer를 보내기 전에 부른다.
+   * cancel되면 예외로 끝난다.
+   */
+  waitAnswer(route: Route): Promise<RelayMessage>;
+  /** waitAnswer로 기다리던 것이 있으면 끝낸다 */
+  cancel(route: Route): void;
 }
 
 const id = (v: unknown): string | null =>

@@ -8,7 +8,7 @@
 ```ts
 start(): void
 ```
-- 로비에 접속하고 내 공인 IP 확인 후 presence에 등록한다. 상대가 보낸 offer/answer를 받는다.
+- 로비에 접속하고 중계(Relay)를 하나 만들어 소유한다. 내 공인 IP 확인 후 presence에 등록하고, 상대가 보낸 offer/answer를 받아 offer는 연결을 맺는 쪽으로, answer는 기다리는 거는 쪽 연결로 넘긴다.
 
 ```ts
 stop(): void

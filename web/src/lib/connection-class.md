@@ -26,12 +26,11 @@ readonly pc: RTCPeerConnection
 
 ```ts
 run(
-  relay: Relay,
-  isCaller: boolean,
+  handshake: Handshake,
   afterRemote?: () => void
-): Promise<void> // throws 시간 초과 | 연결 실패 | 중계가 닫힘
+): Promise<void> // throws 시간 초과 | 연결 실패 | 중계가 닫힘 | 받은 offer가 없음
 ```
-- 중계로 SDP를 주고받아 펀칭을 끝낸다. afterRemote는 받는 쪽이 상대 offer를 적용한 직후에 한 번 불린다.
+- 중계로 SDP를 주고받아 펀칭을 끝낸다. 받는 쪽은 handshake.offer로 받은 offer로 시작한다. afterRemote는 받는 쪽이 상대 offer를 적용한 직후에 한 번 불린다.
 
 ## ConnectionTypes (Interface)
 연결 종류별로 상대와 맺어 둔 연결을 모은 것이다 (`tcp: DataPunchConnection`, `udp: VideoPunchConnection`). 새 종류는 여기에 한 줄을 추가한다.

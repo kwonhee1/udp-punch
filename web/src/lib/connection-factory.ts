@@ -1,14 +1,13 @@
 // 연결 종류별로 연결을 만드는 방법을 모아 둔다. 새 종류를 빼먹으면 컴파일 에러가 난다.
 
-import type { ConnectionType, ConnectionTypes, WebRtcConnection } from "./connection";
+import type { ConnectionType, ConnectionTypes, Handshake, WebRtcConnection } from "./connection";
 import { DataPunchConnection } from "./data-punch-connection";
 import { LocalConnection } from "./local-connection";
-import type { Relay } from "./relay";
 import { UdpPunchConnection } from "./udp-punch-connection";
 import { VideoPunchConnection } from "./video-punch-connection";
 
 type Creators = {
-  [K in ConnectionType]: (relay: Relay, isCaller: boolean, local: boolean, log?: (message: string) => void) => Promise<ConnectionTypes[K]>;
+  [K in ConnectionType]: (handshake: Handshake, local: boolean, log?: (message: string) => void) => Promise<ConnectionTypes[K]>;
 };
 
 /** local이 true면 같은 네트워크 방식(LocalConnection), false면 공인 주소 방식(UdpPunchConnection)으로 맺는다. */
@@ -22,7 +21,7 @@ export class ConnectionFactory {
    * log를 주면 펀칭이 진행되는 과정(후보, 상태 변화, 후보 쌍별 확인 결과)을 한 줄씩 남긴다.
    */
   static readonly creators: Creators = {
-    tcp: (relay, isCaller, local, log) => DataPunchConnection.punch(relay, isCaller, webRtcFor(local, log)),
-    udp: (relay, isCaller, local, log) => VideoPunchConnection.punch(relay, isCaller, webRtcFor(local, log)),
+    tcp: (handshake, local, log) => DataPunchConnection.punch(handshake, webRtcFor(local, log)),
+    udp: (handshake, local, log) => VideoPunchConnection.punch(handshake, webRtcFor(local, log)),
   };
 }

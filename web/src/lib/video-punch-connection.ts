@@ -2,8 +2,7 @@
 // 펀칭된 연결(WebRtcConnection)을 가지고 그 위에 영상 통로를 올린다.
 // publish는 미리 만들어 둔 영상 통로의 트랙을 바꿔 끼우고(재협상 없음), onStream은 상대 트랙이 흐르기 시작하거나 멈추면 알린다.
 
-import type { WebRtcConnection } from "./connection";
-import type { Relay } from "./relay";
+import type { Handshake, WebRtcConnection } from "./connection";
 
 export class VideoPunchConnection {
   private videoTransceiver: RTCRtpTransceiver | null = null;
@@ -19,12 +18,12 @@ export class VideoPunchConnection {
   }
 
   /** 펀칭을 끝내고 영상을 주고받을 수 있는 연결을 돌려준다. 실패하면 connection을 닫고 예외를 던진다. */
-  static async punch(relay: Relay, isCaller: boolean, connection: WebRtcConnection): Promise<VideoPunchConnection> {
+  static async punch(handshake: Handshake, connection: WebRtcConnection): Promise<VideoPunchConnection> {
     const video = new VideoPunchConnection(connection);
     try {
       // 거는 쪽: offer를 만들기 전에 영상 통로를 만든다. 받는 쪽: 상대 offer를 적용한 직후에 그 통로를 찾아 쓴다.
-      if (isCaller) video.videoTransceiver = connection.pc.addTransceiver("video", { direction: "sendrecv" });
-      await connection.run(relay, isCaller, isCaller ? undefined : () => video.adopt());
+      if (handshake.isCaller) video.videoTransceiver = connection.pc.addTransceiver("video", { direction: "sendrecv" });
+      await connection.run(handshake, handshake.isCaller ? undefined : () => video.adopt());
     } catch (e) {
       connection.close();
       throw e;
