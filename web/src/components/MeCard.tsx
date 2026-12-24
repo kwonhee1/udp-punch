@@ -1,7 +1,7 @@
-import type { Snapshot } from "../lib/peer-manager";
+import type { PeerManager, Snapshot } from "../lib/peer-manager";
 
-export function MeCard({ snapshot }: { snapshot: Snapshot }) {
-  const { me, lobby, ipProbed } = snapshot;
+export function MeCard({ manager, snapshot }: { manager: PeerManager; snapshot: Snapshot }) {
+  const { me, lobby, ipProbed, networkTesting } = snapshot;
   return (
     <section className="card me">
       <div>
@@ -13,6 +13,9 @@ export function MeCard({ snapshot }: { snapshot: Snapshot }) {
         <div className="label">내 공인 주소</div>
         <div className="mono">{ipProbed ? (me.ip ?? "확인 실패") : "확인 중…"}</div>
         <div className="label">{lobby}</div>
+        <button className="ghost" onClick={() => manager.testNetwork()} disabled={networkTesting}>
+          {networkTesting ? "시험 중…" : "네트워크 시험"}
+        </button>
       </div>
     </section>
   );

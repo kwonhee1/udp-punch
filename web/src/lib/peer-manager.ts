@@ -13,6 +13,7 @@ import { deviceLabel, newId, randomName } from "./identity";
 import { probePublicIp } from "./ice";
 import { Message } from "./message";
 import { MessageTransfer } from "./message-transfer";
+import { describeReport, runNetworkTest } from "./network-test";
 import { toRelayMessage, type RelayMessage, type Route } from "./relay";
 import { SIGNAL_EVENT, SupabaseRelay } from "./supabase-relay";
 
@@ -94,6 +95,8 @@ export interface Snapshot {
   me: PeerInfo;
   lobby: string;
   ipProbed: boolean;
+  /** 네트워크 시험이 진행 중인지 */
+  networkTesting: boolean;
   peers: readonly PeerInfo[];
   views: Readonly<Record<string, PeerView>>;
   files: readonly ReceivedFile[];
@@ -124,6 +127,7 @@ export class PeerManager {
   private readonly shares = new Map<string, MediaStream>();
   /** 연결이 connected가 아니게 된 시각 (복구를 기다리는 중인 연결). 키는 `상대 id:종류` */
   private readonly unstableSince = new Map<string, number>();
+  private networkTesting = false;
   private readonly listeners = new Set<() => void>();
   private files: ReceivedFile[] = [];
   private messages: ChatMessage[] = [];
@@ -256,6 +260,22 @@ export class PeerManager {
   /** 상대의 공인 IP가 내 것과 같은지 (같으면 같은 네트워크 방식으로 연결한다) */
   isSameNetwork(peer: PeerInfo): boolean {
     return Boolean(this.me.ip && peer.ip && this.me.ip === peer.ip);
+  }
+
+  /** 이 네트워크에서 UDP가 열려 있는지, 공인 포트가 일정한지 확인하고 결과를 로그에 남긴다 */
+  testNetwork(): void {
+    if (this.networkTesting) return;
+    this.networkTesting = true;
+    this.log("네트워크 시험 시작 (공개 STUN 서버 3곳)");
+    this.emit();
+    this.run(async () => {
+      try {
+        for (const line of describeReport(await runNetworkTest())) this.log(`[네트워크 시험] ${line}`);
+      } finally {
+        this.networkTesting = false;
+        this.emit();
+      }
+    });
   }
 
   /** 상대와 맺어 둔 연결. 없으면 undefined */
@@ -676,6 +696,7 @@ export class PeerManager {
       me: { ...this.me },
       lobby: this.lobby,
       ipProbed: this.ipProbed,
+      networkTesting: this.networkTesting,
       peers: [...this.peers.values()],
       views,
       files: this.files,

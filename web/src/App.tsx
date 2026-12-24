@@ -13,7 +13,7 @@ export default function App() {
   return (
     <main>
       <h1>UDP 홀 펀칭</h1>
-      <MeCard snapshot={snapshot} />
+      <MeCard manager={manager} snapshot={snapshot} />
       <PeerList manager={manager} snapshot={snapshot} />
       <Messages messages={snapshot.messages} />
       <RemoteScreens snapshot={snapshot} />
